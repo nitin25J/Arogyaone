@@ -267,6 +267,86 @@ Arogyaone uses anonymous workspace authentication through the `X-Workspace-Token
 
 This provides workspace-level access control, not user login or JWT authentication.
 
+## 06. Database Architecture
+
+Arogyaone uses **Supabase PostgreSQL 17** as its relational database, with SQLAlchemy for database operations and Alembic for schema migrations.
+
+### Database Architecture Diagram
+
+```mermaid
+flowchart TB
+    API["FastAPI Services"]
+    ORM["SQLAlchemy ORM"]
+    DB[("Supabase PostgreSQL 17")]
+
+    API --> ORM
+    ORM <--> DB
+
+    subgraph DATABASE["DATABASE DOMAINS"]
+        direction LR
+
+        subgraph HEALTH["Healthcare Data — 10 Tables"]
+            H1["Sources"]
+            H2["Hospitals & Locations"]
+            H3["Doctors & Affiliations"]
+            H4["Accreditations & Services"]
+            H5["Diagnostic · Procedure<br/> & Medicine Prices"]
+        end
+
+        subgraph CLINICAL["Clinical Governance — 7 Tables"]
+            C1["Clinical Governance<br/> & Routing Data"]
+        end
+
+        subgraph WORKSPACE["Workspace Data — 5 Tables"]
+            W1["Workspaces"]
+            W2["Preferences"]
+            W3["Budget Plans & Expenses"]
+            W4["Care Plans"]
+        end
+    end
+
+    DB --- H1
+    DB --- C1
+    DB --- W1
+
+    classDef application fill:#123D60,stroke:#38BDF8,color:#FFFFFF,stroke-width:2px
+    classDef healthcare fill:#164E45,stroke:#27C9C1,color:#FFFFFF,stroke-width:2px
+    classDef clinical fill:#493B22,stroke:#D6A84B,color:#FFFFFF,stroke-width:2px
+    classDef workspace fill:#34305B,stroke:#A78BFA,color:#FFFFFF,stroke-width:2px
+
+    class API,ORM application
+    class DB application
+    class H1,H2,H3,H4,H5 healthcare
+    class C1 clinical
+    class W1,W2,W3,W4 workspace
+```
+
+### Database Structure
+
+| Data Domain | Tables | Purpose |
+|---|---:|---|
+| Healthcare | 10 | Facilities, professionals, services, prices and sources |
+| Clinical Governance | 7 | Clinical governance and routing infrastructure |
+| Workspace | 5 | Anonymous workspaces, preferences, budgets, expenses and care plans |
+| **Total** | **22** | |
+
+### Workspace Relationships
+
+- One workspace can have associated preferences and a budget plan.
+- A workspace can contain multiple planned expenses.
+- A workspace can manage multiple care plans.
+- Planned expenses can optionally reference a budget plan.
+
+### Database Management
+
+- **PostgreSQL:** Stores structured application data.
+- **SQLAlchemy:** Maps application models to database tables.
+- **Alembic:** Maintains version-controlled database migrations.
+- **Foreign Keys:** Enforce relational integrity.
+- **Row-Level Security:** Enabled by the workspace migrations on PostgreSQL.
+
+**Database Principle:** Structured storage, relational integrity, source provenance and persistent workspace data.
+
 ### AI Access Restrictions
 
 The AI assistant uses approved retrieval tools and existing backend services. It does not have arbitrary SQL execution or database write permissions.
