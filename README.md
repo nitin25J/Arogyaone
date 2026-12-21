@@ -67,153 +67,278 @@ Every supported result is intended to retain its original data context, pricing 
 
 ## 03. System Architecture
 
-Arogyaone follows a modular, layered architecture that separates the frontend presentation layer, backend API layer, business logic, database operations and AI orchestration.
+Arogyaone follows a modular, layered architecture that separates frontend presentation, backend API processing, business logic, data persistence and AI orchestration.
 
-The architecture is designed to keep healthcare information database-driven, maintain clear separation between application responsibilities and ensure that AI-generated responses remain grounded in verified database records.
+The architecture connects a React-based frontend with a FastAPI backend, where specialized service modules handle healthcare discovery, advanced search, reference-cost calculations, facility comparison and AI-assisted data retrieval.
 
-### High-Level Architecture
+Supabase PostgreSQL acts as the central data layer, while Google Gemini provides natural-language interaction through controlled, database-grounded retrieval tools.
+
+### 3.1 High-Level Architecture Diagram
 
 ```mermaid
-flowchart LR
-    subgraph FRONTEND["PRESENTATION LAYER"]
-        direction TB
-        USER["User / Browser"]
-        UI["React 19 + TypeScript<br/>Vite • React Router • Tailwind CSS"]
-        CLIENT["Typed API Client<br/>VITE_API_BASE_URL"]
+flowchart TB
 
-        USER --> UI --> CLIENT
+    USER(["USER / BROWSER"])
+
+    subgraph FRONTEND["FRONTEND LAYER — REACT + VITE"]
+        direction TB
+
+        APP["React Application<br/>TypeScript + Vite"]
+
+        subgraph UI_MODULES["APPLICATION MODULES"]
+            direction LR
+            DASH["Dashboard"]
+            DISC["Healthcare<br/>Discovery"]
+            COMP["Facility<br/>Comparison"]
+            EST["Cost<br/>Estimator"]
+            ASSIST["AI Assistant"]
+        end
+
+        API_CLIENT["API Communication Layer<br/>Centralized API Client"]
+
+        APP --> UI_MODULES
+        UI_MODULES --> API_CLIENT
     end
 
-    subgraph BACKEND["APPLICATION LAYER — FASTAPI"]
+    USER --> APP
+
+    subgraph BACKEND["BACKEND LAYER — FASTAPI"]
         direction TB
-        MIDDLEWARE["Application Middleware<br/>CORS • Request IDs<br/>Rate Limiting • Error Handling"]
-        ROUTER["Versioned REST API<br/>Health • /api/v1/*"]
 
-        SERVICES["Domain Service Layer<br/>Facilities • Professionals • Services<br/>Pricing • Search • Cost Estimation<br/>Comparison • Source Provenance"]
+        GATEWAY["FastAPI Application<br/>CORS • Middleware • Request IDs<br/>Rate Limiting • Error Handling"]
 
-        ASSISTANT["AI Assistant Orchestrator<br/>Stateless • Bounded Tool Calling"]
+        ROUTER["Versioned API Router<br/>/api/v1/*"]
 
-        TOOLS["Nine Allow-Listed<br/>Read-Only Retrieval Tools"]
+        subgraph API_MODULES["API ENDPOINT MODULES"]
+            direction LR
+            FAC_API["Facility API"]
+            PRO_API["Professional API"]
+            PRICE_API["Pricing APIs"]
+            SEARCH_API["Search API"]
+            COST_API["Cost & Comparison APIs"]
+            AI_API["Assistant API"]
+            CLINICAL_API["Clinical Navigation Gate"]
+        end
 
-        CLINICAL["Clinical Navigation Gate<br/>Disabled Until Clinical Approval"]
+        subgraph SERVICES["BUSINESS LOGIC — SERVICE LAYER"]
+            direction TB
 
-        MIDDLEWARE --> ROUTER
-        ROUTER --> SERVICES
-        ROUTER --> ASSISTANT
-        ROUTER --> CLINICAL
-        ASSISTANT -->|Validated tool requests| TOOLS
-        TOOLS --> SERVICES
+            CORE_SVC["Healthcare Services<br/>Facilities • Professionals • Services"]
+
+            PRICE_SVC["Pricing Services<br/>Diagnostics • Procedures • Medicines"]
+
+            SEARCH_SVC["Advanced Search Engine<br/>Fuzzy Matching • Relevance Ranking"]
+
+            COST_SVC["Cost Estimation &<br/>Facility Comparison"]
+
+            SOURCE_SVC["Source & Provenance Services"]
+
+            AI_SVC["AI Assistant Orchestrator<br/>Tool Dispatch • Response Validation"]
+
+            CLINICAL_SVC["Clinical Governance & Navigation<br/>Fail-Closed • Approval Gated"]
+        end
+
+        GATEWAY --> ROUTER
+        ROUTER --> API_MODULES
+
+        FAC_API --> CORE_SVC
+        PRO_API --> CORE_SVC
+        PRICE_API --> PRICE_SVC
+        SEARCH_API --> SEARCH_SVC
+        COST_API --> COST_SVC
+        AI_API --> AI_SVC
+        CLINICAL_API --> CLINICAL_SVC
+
+        CORE_SVC --> SOURCE_SVC
+        PRICE_SVC --> SOURCE_SVC
+        COST_SVC --> SOURCE_SVC
     end
 
-    subgraph DATABASE["DATA LAYER"]
-        direction TB
-        ORM["SQLAlchemy 2.x<br/>psycopg v3"]
-        DB[("Supabase PostgreSQL 17<br/>17 Healthcare / Clinical Tables")]
+    API_CLIENT <-->|HTTPS / JSON| GATEWAY
 
-        SERVICES --> ORM --> DB
-    end
+    subgraph AI_PROVIDER["EXTERNAL AI PROVIDER — GOOGLE GEMINI"]
+        direction LR
 
-    subgraph AI["AI PROVIDER LAYER"]
-        direction TB
         PRIMARY["Gemini Helium<br/>Primary Model"]
-        FALLBACK["Gemini 3.5 Flash-Lite<br/>Quota-Triggered Fallback"]
 
-        ASSISTANT -->|Model request| PRIMARY
-        ASSISTANT -.->|Eligible model-specific quota exhaustion| FALLBACK
-
-        PRIMARY -->|Answer / Tool calls| ASSISTANT
-        FALLBACK -->|Answer / Tool calls| ASSISTANT
+        FALLBACK["Gemini 3.5 Flash-Lite<br/>Fallback Model"]
+        
+        PRIMARY -.->|"Confirmed model-specific<br/>quota exhaustion"| FALLBACK
     end
 
-    CLIENT <-->|HTTPS / JSON| MIDDLEWARE
+    AI_SVC <-->|Generation / Response| PRIMARY
+    AI_SVC <-->|Fallback generation / Response| FALLBACK
+
+    subgraph RETRIEVAL["CONTROLLED AI RETRIEVAL LAYER"]
+        direction TB
+
+        DISPATCH["Validated Tool Dispatcher"]
+
+        subgraph TOOLS["NINE READ-ONLY RETRIEVAL TOOLS"]
+            direction LR
+            T1["Facility &<br/>Professional Search"]
+            T2["Service & Price<br/>Search"]
+            T3["Reference Cost<br/>Estimation"]
+            T4["Facility<br/>Comparison"]
+            T5["Source<br/>Information"]
+        end
+
+        DISPATCH --> TOOLS
+    end
+
+    AI_SVC --> DISPATCH
+
+    T1 --> CORE_SVC
+    T2 --> PRICE_SVC
+    T3 --> COST_SVC
+    T4 --> COST_SVC
+    T5 --> SOURCE_SVC
+
+    subgraph DATA_LAYER["DATA LAYER — SUPABASE POSTGRESQL"]
+        direction TB
+
+        ORM["SQLAlchemy 2.x<br/>psycopg v3"]
+
+        DB[("SUPABASE<br/>POSTGRESQL 17")]
+
+        subgraph ENTITIES["HEALTHCARE DATA ENTITIES — 10 TABLES"]
+            direction LR
+            HOSP["Hospitals &<br/>Locations"]
+            DOC["Healthcare<br/>Professionals"]
+            SERV["Medical<br/>Services"]
+            PRICES["Diagnostic &<br/>Procedure Prices"]
+            MED["Medicine<br/>Prices"]
+            SRC["Sources &<br/>Provenance"]
+            REL["Affiliations &<br/>Accreditations"]
+        end
+
+        subgraph CLINICAL["CLINICAL INFRASTRUCTURE — 7 TABLES"]
+            direction LR
+            SYM["Symptom<br/>Concepts"]
+            SPEC["Canonical<br/>Specialties"]
+            MAP["Clinical<br/>Mappings"]
+            RULES["Emergency<br/>Rules"]
+            GOV["Clinical<br/>Governance"]
+        end
+
+        ORM --> DB
+        DB --> ENTITIES
+        DB --> CLINICAL
+    end
+
+    CORE_SVC --> ORM
+    PRICE_SVC --> ORM
+    SEARCH_SVC --> ORM
+    COST_SVC --> ORM
+    SOURCE_SVC --> ORM
+    CLINICAL_SVC --> ORM
 
     subgraph INGESTION["DATA INGESTION PIPELINE"]
         direction LR
-        CSV["Original Dataset ZIP<br/>10 CSV Collections"]
-        PIPELINE["Validated Ingestion<br/>Normalization • Type Validation<br/>Foreign-Key Checks • Reconciliation"]
 
-        CSV --> PIPELINE
+        DATASET["Original Dataset ZIP<br/>10 CSV Collections"]
+
+        VALIDATE["Ingestion & Validation<br/>Normalization • Type Checks<br/>Foreign-Key Validation"]
+
+        DATASET --> VALIDATE
     end
 
-    PIPELINE --> DB
+    VALIDATE --> DB
 
-    classDef frontend fill:#EAF2FA,stroke:#1673B9,color:#122B38,stroke-width:1.8px;
-    classDef backend fill:#DFECF7,stroke:#0C5F9F,color:#122B38,stroke-width:1.8px;
-    classDef service fill:#E2F4F2,stroke:#10A6A3,color:#122B38,stroke-width:1.8px;
-    classDef database fill:#D9F1EF,stroke:#27C9C1,color:#122B38,stroke-width:2px;
-    classDef ai fill:#E9EDF3,stroke:#34495E,color:#122B38,stroke-width:1.8px;
-    classDef clinical fill:#F3F5F6,stroke:#7B8994,color:#46515A,stroke-dasharray:5 5;
-    classDef ingestion fill:#FFF5E3,stroke:#D4A746,color:#59441D,stroke-width:1.8px;
+    classDef user fill:#0B1735,stroke:#60A5FA,color:#EAF4FF,stroke-width:2px;
+    classDef frontend fill:#12345B,stroke:#55A9F5,color:#F0F7FF,stroke-width:1.8px;
+    classDef frontendModule fill:#17466B,stroke:#46B6DE,color:#F3FAFF,stroke-width:1.4px;
+    classDef backend fill:#142E59,stroke:#5797EA,color:#F0F5FF,stroke-width:2px;
+    classDef api fill:#1A3F70,stroke:#62A5F5,color:#F2F7FF,stroke-width:1.5px;
+    classDef service fill:#153D54,stroke:#36B8B0,color:#E5FFFC,stroke-width:1.5px;
+    classDef ai fill:#263954,stroke:#8DB7E8,color:#F1F6FF,stroke-width:1.8px;
+    classDef retrieval fill:#13504E,stroke:#38C6B5,color:#E8FFFB,stroke-width:1.5px;
+    classDef database fill:#103C57,stroke:#43C8C0,color:#E8FFFC,stroke-width:2px;
+    classDef entity fill:#14564F,stroke:#4AC7B5,color:#EEFFFA,stroke-width:1.4px;
+    classDef clinical fill:#29394D,stroke:#8799AB,color:#E8EEF5,stroke-dasharray:5 4;
+    classDef ingestion fill:#3B3451,stroke:#B5A2E8,color:#F7F1FF,stroke-width:1.5px;
 
-    class USER,UI,CLIENT frontend;
-    class MIDDLEWARE,ROUTER backend;
-    class SERVICES,ASSISTANT,TOOLS service;
-    class ORM,DB database;
+    class USER user;
+    class APP,API_CLIENT frontend;
+    class DASH,DISC,COMP,EST,ASSIST frontendModule;
+    class GATEWAY,ROUTER backend;
+    class FAC_API,PRO_API,PRICE_API,SEARCH_API,COST_API,AI_API api;
+    class CORE_SVC,PRICE_SVC,SEARCH_SVC,COST_SVC,SOURCE_SVC,AI_SVC service;
     class PRIMARY,FALLBACK ai;
-    class CLINICAL clinical;
-    class CSV,PIPELINE ingestion;
+    class DISPATCH,T1,T2,T3,T4,T5 retrieval;
+    class ORM,DB database;
+    class HOSP,DOC,SERV,PRICES,MED,SRC,REL entity;
+    class CLINICAL_API,CLINICAL_SVC,SYM,SPEC,MAP,RULES,GOV clinical;
+    class DATASET,VALIDATE ingestion;
 ```
 
-### Architecture Layers
+### 3.2 Frontend Layer
 
-| Layer | Technologies | Responsibility |
-|---|---|---|
-| **Presentation Layer** | React, TypeScript, Vite, React Router, Tailwind CSS | User interface, navigation and communication with backend APIs. |
-| **Application Layer** | FastAPI, Python, Pydantic | REST API endpoints, request validation, middleware and standardized responses. |
-| **Business Logic Layer** | Python service modules, SQLAlchemy | Healthcare discovery, search, pricing calculations, facility comparison and controlled AI retrieval. |
-| **Data Layer** | Supabase PostgreSQL, psycopg v3, Alembic | Structured healthcare records, relational integrity, source provenance and database migrations. |
-| **AI Provider Layer** | Google Gemini, Google Gen AI SDK | Natural-language interaction, controlled function calling and model fallback. |
-| **Data Ingestion Layer** | Python, CSV processing, ZIP handling | Dataset validation, normalization, relationship checks and controlled database ingestion. |
+The presentation layer is built using React and TypeScript with Vite as the development and build tool.
 
-### Core Architecture Flow
+The frontend provides application modules for:
 
-**1. Frontend to Backend Communication**
+- Dashboard and healthcare discovery.
+- Facility search and comparison.
+- Reference-cost estimation.
+- AI assistant interaction.
+- Additional user-facing navigation and information views.
 
-- The React application communicates with FastAPI through a centralized typed API client.
-- API communication uses HTTP requests and JSON responses.
-- `VITE_API_BASE_URL` controls the backend API address.
-- CORS middleware manages permitted frontend origins.
+A centralized API communication layer connects frontend operations to the FastAPI backend through HTTP/JSON requests.
 
-**2. Backend Request Processing**
+### 3.3 Backend Layer
 
-- FastAPI receives and validates incoming requests.
-- Request middleware handles request IDs, logging and rate limiting.
-- Versioned API routers delegate operations to their respective service modules.
-- Services execute the required business logic and database queries.
+The backend uses a modular FastAPI architecture.
 
-**3. Database Operations**
+Its responsibilities are separated into:
 
-- SQLAlchemy manages relational database operations.
-- psycopg v3 provides PostgreSQL connectivity.
-- Supabase PostgreSQL stores healthcare records, pricing references, source metadata and clinical infrastructure.
-- Alembic manages database schema evolution.
+- **API Layer:** Handles versioned endpoints, request validation and response generation.
+- **Service Layer:** Implements healthcare discovery, search, pricing, cost estimation, comparison and provenance logic.
+- **Database Layer:** Uses SQLAlchemy and psycopg for PostgreSQL operations.
+- **AI Orchestration Layer:** Manages model requests, validated tool execution and grounded response generation.
+- **Clinical Governance Layer:** Enforces approval requirements and prevents unverified clinical recommendations.
 
-**4. AI-Assisted Retrieval**
+### 3.4 Data Layer
 
-- The assistant sends requests to Gemini Helium as its primary model.
-- On eligible model-specific quota exhaustion, it attempts Gemini 3.5 Flash-Lite once.
-- Both models use the same nine allow-listed, read-only retrieval tools.
-- The backend validates tool calls and obtains actual records through existing service modules.
-- Retrieved information, source provenance and pricing classifications are preserved when generating responses.
+Supabase PostgreSQL serves as the central persistence layer.
 
-**5. Controlled Clinical Infrastructure**
+The database contains 17 domain and clinical infrastructure tables:
 
-- Clinical navigation is implemented as a separate, gated capability.
-- Symptom-to-specialty routing and emergency classification remain disabled until verified clinical evidence and qualified approvals are available.
-- The AI assistant cannot bypass these restrictions.
+- 10 healthcare data tables covering facilities, professionals, services, pricing, medicines and provenance.
+- 7 clinical infrastructure tables covering source evidence, symptom concepts, specialties, mappings, emergency rules, reviews and facility specialty-code mappings.
 
-**6. Dataset Ingestion**
+Database migrations are managed through Alembic, while SQLAlchemy provides the application-level ORM interface.
 
-- The original healthcare dataset is processed through a controlled ingestion pipeline.
-- Records undergo normalization, type validation and foreign-key checks before database insertion.
-- Imported records retain their source identifiers and data-integrity flags.
+### 3.5 AI Provider and Retrieval Layer
 
-### Architectural Design Principles
+The AI assistant uses Google Gemini through the official Google Gen AI SDK.
 
-- **Modularity:** Separate responsibilities across API endpoints, schemas, services and database models.
-- **Database-First Design:** Healthcare facts and changing information are retrieved from structured records rather than fabricated in application code.
-- **Controlled AI Access:** The language model interacts with approved read-only operations instead of unrestricted database queries.
-- **Data Provenance:** Source identifiers and pricing classifications remain traceable throughout the application.
-- **Fault Tolerance:** Model-specific quota exhaustion can trigger a controlled secondary-model attempt.
-- **Clinical Safety:** Unverified clinical capabilities remain unavailable rather than generating unsupported recommendations.
-- **Scalability:** Modular components and centralized configuration provide a foundation for future service expansion.
+The provider configuration includes:
+
+- **Primary:** Gemini Helium (`gemini-helium`).
+- **Fallback:** Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`).
+
+An eligible model-specific quota-exhaustion error triggers one fallback attempt. Both models share the same controlled retrieval layer.
+
+The retrieval layer provides nine allow-listed, read-only operations that delegate to the existing backend services. The language model does not receive unrestricted database access or permission to modify healthcare records.
+
+### 3.6 Data Ingestion Layer
+
+The original healthcare dataset is processed through a controlled ingestion pipeline.
+
+The pipeline performs:
+
+- CSV and archive validation.
+- Field and type normalization.
+- Missing-value preservation.
+- Foreign-key validation.
+- Dependency-aware record insertion.
+- Post-ingestion reconciliation.
+
+Original source identifiers and data-integrity flags are retained throughout ingestion.
+
+### 3.7 Clinical Infrastructure Boundary
+
+Clinical navigation is kept separate from the active healthcare discovery and pricing modules.
+
+Although its database models and API infrastructure exist, symptom-to-specialty recommendations and emergency classification remain disabled until verified source evidence and qualified clinical approvals are available.
