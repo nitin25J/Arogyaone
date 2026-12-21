@@ -213,31 +213,42 @@ Arogyaone uses **FastAPI** to handle API requests, validate data, execute busine
 
 The backend follows a layered architecture, connecting API requests to application services, database operations and AI-powered retrieval.
 
-```mermaid
 flowchart TB
     A["Frontend API Client"]
     B["FastAPI Application<br/>CORS · Rate Limiting · Logging"]
-    C["API Routers<br/>Healthcare · Pricing · Workspace · AI"]
-    D["Validation & Access Control<br/>Pydantic · Workspace Token"]
-    E["Application Services<br/>Search · Cost · Budget · Care Plans"]
-    F[("SQLAlchemy ORM<br/>Supabase PostgreSQL")]
-    G["AI Assistant<br/>Gemini + Read-only Retrieval Tools"]
-    H["API Response"]
+    C["API Router"]
 
     A --> B --> C
-    C --> D --> E
-    E <--> F
-    E <--> G
-    G --> H
-    E --> H
+
+    C --> D["Healthcare APIs"]
+    C --> E["Workspace APIs"]
+    C --> F["AI Assistant API"]
+
+    D --> G["Healthcare Services<br/>Search · Pricing · Comparison"]
+    E --> H["Workspace Services<br/>Preferences · Budget · Care Plans"]
+    F --> I["AI Orchestration<br/>9 Read-only Retrieval Tools"]
+
+    G --> J["SQLAlchemy ORM"]
+    H --> J
+    I --> G
+    I <--> K["Google Gemini<br/>Primary + Fallback"]
+
+    J <--> L[("Supabase PostgreSQL")]
+
+    G --> M["API Response"]
+    H --> M
+    K --> M
+    M --> A
 
     classDef api fill:#123D60,stroke:#38BDF8,color:#FFFFFF,stroke-width:2px
     classDef service fill:#164E45,stroke:#27C9C1,color:#FFFFFF,stroke-width:2px
+    classDef ai fill:#34305B,stroke:#A78BFA,color:#FFFFFF,stroke-width:2px
     classDef data fill:#263746,stroke:#94A3B8,color:#FFFFFF,stroke-width:2px
-    class A,B,C,D api
-    class E,G,H service
-    class F data
-```
+
+    class A,B,C,D,E,F api
+    class G,H,M service
+    class I,K ai
+    class J,L data
 
 ### Core Backend Modules
 
