@@ -349,6 +349,157 @@ flowchart TB
 
 ### AI Access Restrictions
 
+
+## 07. AI Assistant Architecture
+
+Arogyaone integrates **Google Gemini** with its FastAPI backend to support natural-language healthcare information retrieval.
+
+### AI System Architecture
+
+```mermaid
+flowchart TB
+    A["User / React Frontend"]
+    B["FastAPI Assistant API"]
+    C["AI Orchestration Layer"]
+
+    A --> B --> C
+
+    C --> D["Gemini Helium<br/>Primary Model"]
+    C --> E["Gemini 3.5 Flash-Lite<br/>Fallback Model"]
+
+    D --> F["9 Read-only Retrieval Tools"]
+    E --> F
+
+    F --> G["Existing Backend Services"]
+    G <--> H[("Supabase PostgreSQL")]
+
+    G --> I["Retrieved Data & Sources"]
+    I --> C
+    C --> J["Grounded AI Response"]
+    J --> A
+
+    classDef app fill:#123D60,stroke:#38BDF8,color:#FFFFFF,stroke-width:2px
+    classDef ai fill:#34305B,stroke:#A78BFA,color:#FFFFFF,stroke-width:2px
+    classDef data fill:#164E45,stroke:#27C9C1,color:#FFFFFF,stroke-width:2px
+
+    class A,B,C,J app
+    class D,E,F ai
+    class G,H,I data
+```
+
+### AI Technology Stack
+
+| Component | Technology |
+|---|---|
+| AI Provider | Google Gemini |
+| Primary Model | Gemini Helium |
+| Fallback Model | Gemini 3.5 Flash-Lite |
+| Integration | Official Google Gen AI SDK |
+| Backend Interface | FastAPI |
+| Data Retrieval | Approved backend tools |
+
+### Retrieval Tools
+
+The assistant uses nine allow-listed, read-only tools:
+
+1. Facility search
+2. Professional search
+3. Medical service search
+4. Diagnostic price search
+5. Procedure price search
+6. Medicine search
+7. Reference-cost estimation
+8. Facility comparison
+9. Source information retrieval
+
+### Processing Workflow
+
+1. User submits a natural-language query.
+2. FastAPI forwards the request to the AI orchestration layer.
+3. Gemini determines whether approved retrieval tools are needed.
+4. Backend services retrieve relevant information from PostgreSQL.
+5. Retrieved data is supplied to the model for response generation.
+6. The response is returned to the frontend.
+
+### Security & Limitations
+
+- AI tools are restricted to read-only backend operations.
+- No arbitrary SQL execution or direct database write access.
+- Responses rely on available healthcare data and source information.
+- Missing prices and unavailable information are not fabricated.
+- Clinical diagnosis and symptom-based clinical routing are not enabled.
+
+**AI Principle:** Natural-language interaction supported by controlled retrieval, verified data sources and transparent limitations.
+
 The AI assistant uses approved retrieval tools and existing backend services. It does not have arbitrary SQL execution or database write permissions.
 
 **Backend Principle:** Modular APIs, validated requests, controlled workspace access and database-grounded responses.
+
+
+
+
+## 08. Data Ingestion Pipeline
+
+Arogyaone uses a structured Python-based data ingestion process to transform source datasets into relational records stored in PostgreSQL.
+
+### Data Ingestion Architecture
+
+```mermaid id="data08"
+flowchart TB
+    A["Original Data Sources<br/>CSV Files · Reference Documents"]
+    B["Python Ingestion Pipeline"]
+    C["Data Validation<br/>Structure · Required Fields · Formats"]
+    D["Normalization & Transformation"]
+    E["Integrity & Duplicate Checks"]
+    F["Database Import<br/>SQLAlchemy"]
+    G[("Supabase PostgreSQL")]
+    H["FastAPI Services"]
+    I["Frontend & AI Assistant"]
+
+    A --> B --> C --> D --> E --> F --> G --> H --> I
+
+    classDef source fill:#263746,stroke:#94A3B8,color:#FFFFFF,stroke-width:2px
+    classDef process fill:#123D60,stroke:#38BDF8,color:#FFFFFF,stroke-width:2px
+    classDef database fill:#164E45,stroke:#27C9C1,color:#FFFFFF,stroke-width:2px
+
+    class A source
+    class B,C,D,E,F,H,I process
+    class G database
+```
+
+### Ingestion Workflow
+
+1. **Source Collection:** Collect healthcare datasets and reference-price information from documented sources.
+2. **Validation:** Check file structures, field formats and required data.
+3. **Normalization:** Standardize records into a consistent database schema.
+4. **Integrity Checks:** Identify duplicates, validate relationships and preserve missing values.
+5. **Database Import:** Load validated records into their corresponding PostgreSQL tables.
+6. **Application Access:** Make stored information available through backend APIs.
+
+### Dataset Overview
+
+The current healthcare dataset contains **5,254 records across 10 tables**.
+
+| Dataset Category | Records |
+|---|---:|
+| Sources | 5 |
+| Hospitals | 233 |
+| Facility Locations | 233 |
+| Doctors | 156 |
+| Medical Services | 159 |
+| Diagnostic Prices | 159 |
+| Procedure Prices | 1,856 |
+| Medicine Prices | 2,453 |
+| Accreditations | 0 |
+| Doctor-Hospital Affiliations | 0 |
+| **Total** | **5,254** |
+
+### Data Integrity & Provenance
+
+- Preserve source information and pricing context.
+- Do not fabricate missing healthcare records or prices.
+- Keep unavailable values as `NULL` where appropriate.
+- Retain distinctions between reference prices and actual provider charges.
+- Validate relational integrity before making records available to application services.
+
+**Data Principle:** Source traceability, structured normalization and accuracy-first healthcare information management.
