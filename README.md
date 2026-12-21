@@ -9,13 +9,6 @@ It brings together healthcare facility records, professional registry informatio
 The platform is designed to make healthcare information easier to explore, compare and understand while preserving the original context and limitations of every data source.
 
 ---
-
-> **Our principle: Transparency over assumptions.**
->
-> Arogyaone distinguishes published reference prices from actual hospital quotations, preserves unavailable information rather than inventing values, and presents healthcare information with its source provenance.
-
-**Arogyaone is a healthcare discovery and information platform, not a medical diagnosis or treatment system.** Clinical symptom routing and emergency classification remain disabled until the required evidence and clinical approvals are available.
-
 ## 02. What is Arogyaone?
 
 Healthcare information is often fragmented across facility directories, professional registries, diagnostic catalogues, procedure tariffs and medicine price lists. Understanding these sources independently can make it difficult to explore healthcare information and interpret associated costs.
@@ -45,31 +38,25 @@ Initially focused on **Madhya Pradesh, India**, the platform provides a structur
 
 **1. Database-Driven Information**
 
-› Healthcare information is retrieved from structured PostgreSQL records and verified sources rather than generated from hardcoded healthcare entries.
-
-› Missing information remains explicitly unavailable instead of being replaced with assumed values.
+- Healthcare information is retrieved from structured PostgreSQL records and verified sources rather than generated from hardcoded healthcare entries.
+- Missing information remains explicitly unavailable instead of being replaced with assumed values.
 
 **2. Reference-Cost Transparency**
 
-› Diagnostic reference prices, CGHS procedure tariffs and PMBI medicine MRPs remain separate pricing categories.
-
-› Reference rates are never presented as actual hospital quotations or guaranteed patient-payable amounts.
+- Diagnostic reference prices, CGHS procedure tariffs and PMBI medicine MRPs remain separate pricing categories.
+- Reference rates are never presented as actual hospital quotations or guaranteed patient-payable amounts.
 
 **3. Evidence-Based Intelligence**
 
-› The AI assistant retrieves information through controlled backend services.
-
-› Responses are grounded in available database records, with missing information and source limitations explicitly acknowledged.
+- The AI assistant retrieves information through controlled backend services.
+- Responses are grounded in available database records, with missing information and source limitations explicitly acknowledged.
 
 **4. Data Integrity and Clinical Safety**
 
-› Missing prices remain `NULL` rather than becoming zero.
-
-› Unpublished medicine MRPs are not interpreted as free medicines.
-
-› Unverified hospital affiliations, locations, accreditations and service availability are not fabricated.
-
-› Clinical recommendations and emergency classification remain disabled until verified evidence and the required clinical approvals are available.
+- Missing prices remain `NULL` rather than becoming zero.
+- Unpublished medicine MRPs are not interpreted as free medicines.
+- Unverified hospital affiliations, locations, accreditations and service availability are not fabricated.
+- Clinical recommendations and emergency classification remain disabled until verified evidence and the required clinical approvals are available.
 
 ### What Makes Arogyaone Different?
 
