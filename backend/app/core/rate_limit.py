@@ -124,6 +124,8 @@ def classify_rate_limit_bucket(
 
     if upper_method == "POST" and normalized_path == assistant_path:
         return "assistant"
+    if upper_method == "POST" and normalized_path == f"{prefix}/workspaces":
+        return "compute"
     if normalized_path in compute_paths:
         return "compute"
     return "default"
