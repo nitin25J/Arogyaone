@@ -193,26 +193,14 @@ frontend/
 **Note:** Medical Reports currently supports local browser file selection and preview only. It does not perform backend upload, OCR or medical analysis.
 
 
+
 ## 05. Backend Architecture
 
 Arogyaone uses **FastAPI** to handle API requests, validate data, execute business logic and communicate with PostgreSQL.
 
-### Technology Stack
+### Backend System Architecture
 
-| Technology | Purpose |
-|---|---|
-| Python 3.13 | Backend language |
-| FastAPI | REST API framework |
-| Pydantic v2 | Data validation |
-| SQLAlchemy 2.x | Database ORM |
-| Alembic | Database migrations |
-| Psycopg 3 | PostgreSQL connectivity |
-| Pytest | Backend testing |
-
-### Backend Request Flow
-
-The backend follows a layered architecture, connecting API requests to application services, database operations and AI-powered retrieval.
-
+```mermaid
 flowchart TB
     A["Frontend API Client"]
     B["FastAPI Application<br/>CORS · Rate Limiting · Logging"]
@@ -249,27 +237,38 @@ flowchart TB
     class G,H,M service
     class I,K ai
     class J,L data
+```
+
+### Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Python 3.13 | Backend language |
+| FastAPI | REST API framework |
+| Pydantic v2 | Request and response validation |
+| SQLAlchemy 2.x | Database ORM |
+| Alembic | Database migrations |
+| Psycopg 3 | PostgreSQL connectivity |
+| Pytest | Backend testing |
 
 ### Core Backend Modules
 
-- **API Layer:** Handles healthcare discovery, pricing, comparisons, cost estimates and workspace operations.
-- **Validation & Security:** Validates requests and enforces anonymous workspace access.
-- **Service Layer:** Implements business logic, calculations and database operations.
-- **Database Layer:** Uses SQLAlchemy and PostgreSQL for structured data persistence.
-- **AI Integration:** Connects Gemini to approved, read-only healthcare retrieval tools.
-- **Core Infrastructure:** Manages configuration, logging, exception handling and rate limiting.
+- **API Layer:** Handles healthcare discovery, pricing, comparisons, cost estimation, workspace operations and AI requests.
+- **Validation & Security:** Validates API payloads and checks anonymous workspace access.
+- **Service Layer:** Implements search, pricing calculations, preferences, budgets and care-plan operations.
+- **Database Layer:** Uses SQLAlchemy and PostgreSQL for structured data storage.
+- **AI Integration:** Connects Google Gemini with nine approved, read-only retrieval tools.
+- **Core Infrastructure:** Manages configuration, CORS, logging, exception handling and rate limiting.
+- **Migration Management:** Uses Alembic to manage database schema changes.
 
 ### Workspace Security
 
-Anonymous workspace tokens are hashed before database storage, validated through backend dependencies and can be revoked.
+Arogyaone uses anonymous workspace authentication through the `X-Workspace-Token` header. Tokens are hashed before database storage, validated by backend dependencies and can be revoked.
 
 This provides workspace-level access control, not user login or JWT authentication.
 
 ### AI Access Restrictions
 
-The AI assistant uses approved retrieval tools and existing backend services. It has no arbitrary SQL execution or database write permissions.
+The AI assistant uses approved retrieval tools and existing backend services. It does not have arbitrary SQL execution or database write permissions.
 
-**Backend Principle:** Modular APIs, validated requests, secure workspace access and database-grounded responses.
-
-
-
+**Backend Principle:** Modular APIs, validated requests, controlled workspace access and database-grounded responses.
