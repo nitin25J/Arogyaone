@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { FileUp, ShieldAlert } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader';
-import { Badge } from '../components/ui/Badge';
 
 export const ReportsPage: React.FC = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -12,7 +11,6 @@ export const ReportsPage: React.FC = () => {
         eyebrow="DOCUMENT WORKSPACE"
         title="Medical reports"
         description="This frontend preview does not upload files, store documents, or run OCR."
-        badge={<Badge tone="amber">Local Preview Only · No Backend</Badge>}
       />
 
       <div className="bg-white border border-[#e1e9ec] rounded-[13px] p-6 space-y-5">

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Check,
@@ -125,6 +125,7 @@ export const DiscoveryPage: React.FC = () => {
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [detail, setDetail] = useState<DetailState>(null);
+  const fetchSeqRef = useRef(0);
 
   useEffect(() => {
     const paramTab = searchParams.get('tab') as DiscoveryTab | null;
@@ -182,6 +183,7 @@ export const DiscoveryPage: React.FC = () => {
   };
 
   const fetchList = useCallback(async () => {
+    const seq = ++fetchSeqRef.current;
     setLoading(true);
     setError(null);
     setNotice(null);
@@ -200,6 +202,7 @@ export const DiscoveryPage: React.FC = () => {
           page,
           page_size: 18,
         });
+        if (seq !== fetchSeqRef.current) return;
         setHospitals(res.items);
         setPagination(res.pagination);
         setNotice(res.meta.notice);
@@ -219,6 +222,7 @@ export const DiscoveryPage: React.FC = () => {
           page,
           page_size: 18,
         });
+        if (seq !== fetchSeqRef.current) return;
         setDoctors(res.items);
         setPagination(res.pagination);
         setNotice(res.meta.notice);
@@ -233,6 +237,7 @@ export const DiscoveryPage: React.FC = () => {
           page,
           page_size: 20,
         });
+        if (seq !== fetchSeqRef.current) return;
         setDiagnostics(res.items);
         setPagination(res.pagination);
         setNotice(res.meta.notice);
@@ -246,6 +251,7 @@ export const DiscoveryPage: React.FC = () => {
           page,
           page_size: 20,
         });
+        if (seq !== fetchSeqRef.current) return;
         setProcedures(res.items);
         setPagination(res.pagination);
         setNotice(res.meta.notice);
@@ -258,18 +264,20 @@ export const DiscoveryPage: React.FC = () => {
           page,
           page_size: 20,
         });
+        if (seq !== fetchSeqRef.current) return;
         setMedicines(res.items);
         setPagination(res.pagination);
         setNotice(res.meta.notice);
       }
     } catch (err) {
+      if (seq !== fetchSeqRef.current) return;
       if (err instanceof ApiError) {
         setError({ message: err.message, requestId: err.requestId });
       } else {
         setError({ message: 'Unexpected error while fetching records.' });
       }
     } finally {
-      setLoading(false);
+      if (seq === fetchSeqRef.current) setLoading(false);
     }
   }, [
     activeTab,

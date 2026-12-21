@@ -31,7 +31,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   mobileOpen,
   onCloseMobile,
 }) => {
-  const { profile, compareIds, cartItems, health, metadata } = useWorkspace();
+  const { preferences, compareIds, cartItems, health, metadata } = useWorkspace();
   const stateLabel = metadata?.coverage.hospital_states?.length
     ? metadata.coverage.hospital_states.join(', ')
     : 'Regional catalogue';
@@ -117,10 +117,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {!collapsed && (
             <div className="min-w-0 flex-1">
               <b className="block text-[11px] text-[#172b3a] truncate">
-                Guest workspace
+                Anonymous workspace
               </b>
               <small className="block text-[10px] text-[#8b999d] truncate">
-                {profile.district} · Personal care view
+                {preferences?.district ?? 'District not set'} · Personal care view
               </small>
             </div>
           )}

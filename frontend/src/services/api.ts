@@ -1,10 +1,18 @@
 import type {
   AssistantChatRequest,
   AssistantChatResponse,
+  BudgetSummaryResponse,
+  BudgetUpdateRequest,
+  CarePlanCreateRequest,
+  CarePlanDeleteResponse,
+  CarePlanListResponse,
+  CarePlanOut,
+  CarePlanUpdateRequest,
   CostEstimateRequest,
   CostEstimateResponse,
   DiagnosticPriceDetail,
   DiagnosticPriceItem,
+  ExpenseDeleteResponse,
   FacilityComparisonRequest,
   FacilityComparisonResponse,
   FacilityDetail,
@@ -17,6 +25,10 @@ import type {
   MedicinePriceItem,
   MetadataSummaryResponse,
   PaginatedResponse,
+  PlannedExpenseCreateRequest,
+  PlannedExpenseListResponse,
+  PlannedExpenseOut,
+  PlannedExpenseUpdateRequest,
   ProcedurePriceDetail,
   ProcedurePriceItem,
   ProfessionalDetail,
@@ -26,6 +38,11 @@ import type {
   SourceListResponse,
   SpecialtyRecommendationRequest,
   SuggestionEntityType,
+  WorkspaceCreateResponse,
+  WorkspaceCurrentResponse,
+  WorkspacePreferencesResponse,
+  WorkspacePreferencesUpdateRequest,
+  WorkspaceRevokeResponse,
 } from '../types/api';
 
 const RAW_BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000';
@@ -269,4 +286,122 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+
+  createWorkspace: () =>
+    apiFetch<WorkspaceCreateResponse>('/api/v1/workspaces', {
+      method: 'POST',
+    }),
+
+  getCurrentWorkspace: (workspaceToken: string) =>
+    apiFetch<WorkspaceCurrentResponse>('/api/v1/workspaces/current', {
+      headers: { 'X-Workspace-Token': workspaceToken },
+    }),
+
+  revokeCurrentWorkspace: (workspaceToken: string) =>
+    apiFetch<WorkspaceRevokeResponse>('/api/v1/workspaces/current/revoke', {
+      method: 'POST',
+      headers: { 'X-Workspace-Token': workspaceToken },
+    }),
+
+  getPreferences: (workspaceToken: string) =>
+    apiFetch<WorkspacePreferencesResponse>('/api/v1/preferences', {
+      headers: { 'X-Workspace-Token': workspaceToken },
+    }),
+
+  updatePreferences: (
+    workspaceToken: string,
+    payload: WorkspacePreferencesUpdateRequest,
+  ) =>
+    apiFetch<WorkspacePreferencesResponse>('/api/v1/preferences', {
+      method: 'PUT',
+      headers: { 'X-Workspace-Token': workspaceToken },
+      body: JSON.stringify(payload),
+    }),
+
+  getBudget: (workspaceToken: string) =>
+    apiFetch<BudgetSummaryResponse>('/api/v1/budget', {
+      headers: { 'X-Workspace-Token': workspaceToken },
+    }),
+
+  updateBudget: (workspaceToken: string, payload: BudgetUpdateRequest) =>
+    apiFetch<BudgetSummaryResponse>('/api/v1/budget', {
+      method: 'PUT',
+      headers: { 'X-Workspace-Token': workspaceToken },
+      body: JSON.stringify(payload),
+    }),
+
+  listBudgetExpenses: (workspaceToken: string) =>
+    apiFetch<PlannedExpenseListResponse>('/api/v1/budget/expenses', {
+      headers: { 'X-Workspace-Token': workspaceToken },
+    }),
+
+  createBudgetExpense: (
+    workspaceToken: string,
+    payload: PlannedExpenseCreateRequest,
+  ) =>
+    apiFetch<PlannedExpenseOut>('/api/v1/budget/expenses', {
+      method: 'POST',
+      headers: { 'X-Workspace-Token': workspaceToken },
+      body: JSON.stringify(payload),
+    }),
+
+  updateBudgetExpense: (
+    workspaceToken: string,
+    expenseId: string,
+    payload: PlannedExpenseUpdateRequest,
+  ) =>
+    apiFetch<PlannedExpenseOut>(
+      `/api/v1/budget/expenses/${encodeURIComponent(expenseId)}`,
+      {
+        method: 'PATCH',
+        headers: { 'X-Workspace-Token': workspaceToken },
+        body: JSON.stringify(payload),
+      },
+    ),
+
+  deleteBudgetExpense: (workspaceToken: string, expenseId: string) =>
+    apiFetch<ExpenseDeleteResponse>(
+      `/api/v1/budget/expenses/${encodeURIComponent(expenseId)}`,
+      {
+        method: 'DELETE',
+        headers: { 'X-Workspace-Token': workspaceToken },
+      },
+    ),
+
+  listCarePlans: (workspaceToken: string) =>
+    apiFetch<CarePlanListResponse>('/api/v1/care-plans', {
+      headers: { 'X-Workspace-Token': workspaceToken },
+    }),
+
+  createCarePlan: (workspaceToken: string, payload: CarePlanCreateRequest) =>
+    apiFetch<CarePlanOut>('/api/v1/care-plans', {
+      method: 'POST',
+      headers: { 'X-Workspace-Token': workspaceToken },
+      body: JSON.stringify(payload),
+    }),
+
+  getCarePlan: (workspaceToken: string, planId: string) =>
+    apiFetch<CarePlanOut>(`/api/v1/care-plans/${encodeURIComponent(planId)}`, {
+      headers: { 'X-Workspace-Token': workspaceToken },
+    }),
+
+  updateCarePlan: (
+    workspaceToken: string,
+    planId: string,
+    payload: CarePlanUpdateRequest,
+  ) =>
+    apiFetch<CarePlanOut>(`/api/v1/care-plans/${encodeURIComponent(planId)}`, {
+      method: 'PATCH',
+      headers: { 'X-Workspace-Token': workspaceToken },
+      body: JSON.stringify(payload),
+    }),
+
+  deleteCarePlan: (workspaceToken: string, planId: string) =>
+    apiFetch<CarePlanDeleteResponse>(
+      `/api/v1/care-plans/${encodeURIComponent(planId)}`,
+      {
+        method: 'DELETE',
+        headers: { 'X-Workspace-Token': workspaceToken },
+      },
+    ),
 };

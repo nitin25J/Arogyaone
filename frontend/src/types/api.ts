@@ -456,3 +456,175 @@ export interface SpecialtyRecommendationRequest {
   language?: string;
   population_context?: 'adult' | 'pediatric' | 'maternal' | 'elderly' | 'unspecified';
 }
+
+export type WorkspaceStatus = 'active' | 'revoked' | 'expired';
+
+export interface WorkspaceCreateResponse {
+  workspace_id: string;
+  workspace_token: string;
+  workspace_status: WorkspaceStatus;
+  created_at: string;
+  expires_at: string;
+  storage_notice: string;
+}
+
+export interface WorkspaceCurrentResponse {
+  workspace_id: string;
+  workspace_status: WorkspaceStatus;
+  created_at: string;
+  updated_at: string;
+  last_accessed_at: string;
+  expires_at: string;
+  has_preferences: boolean;
+  has_custom_budget: boolean;
+  planned_expenses_count: number;
+}
+
+export interface WorkspaceRevokeResponse {
+  workspace_id: string;
+  workspace_status: 'revoked';
+  message: string;
+}
+
+export type BudgetAppliesTo = 'One service' | 'Overall care';
+
+export type ExpenseCategory =
+  | 'Consultation'
+  | 'Diagnostic test'
+  | 'Travel'
+  | 'Procedure'
+  | 'Medicine'
+  | 'Other';
+
+export interface WorkspacePreferencesUpdateRequest {
+  state?: string | null;
+  district?: string | null;
+  budget_preference_label?: string | null;
+  budget_min?: number | null;
+  budget_max?: number | null;
+  budget_currency?: string | null;
+  budget_applies_to?: BudgetAppliesTo | null;
+  priorities: string[];
+}
+
+export interface WorkspacePreferencesResponse {
+  configured: boolean;
+  preference_id: string | null;
+  state: string | null;
+  district: string | null;
+  budget_preference_label: string | null;
+  budget_min: number | null;
+  budget_max: number | null;
+  budget_currency: string | null;
+  budget_applies_to: BudgetAppliesTo | null;
+  priorities: string[];
+  created_at: string | null;
+  updated_at: string | null;
+  privacy_notice: string;
+}
+
+export interface BudgetUpdateRequest {
+  budget_limit: number | null;
+  currency?: string;
+  budget_context?: string | null;
+}
+
+export interface PlannedExpenseCreateRequest {
+  description: string;
+  amount: number;
+  currency?: string;
+  category: ExpenseCategory;
+}
+
+export interface PlannedExpenseUpdateRequest {
+  description?: string;
+  amount?: number;
+  currency?: string;
+  category?: ExpenseCategory;
+}
+
+export interface PlannedExpenseOut {
+  expense_id: string;
+  description: string;
+  amount: number;
+  currency: string;
+  category: ExpenseCategory;
+  budget_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type BudgetCurrencyStatus = 'empty' | 'single_currency' | 'mixed_currencies';
+
+export interface PlannedExpenseListResponse {
+  items: PlannedExpenseOut[];
+  total_count: number;
+  currency_status: BudgetCurrencyStatus;
+  allocated_amount: number | null;
+  allocated_totals_by_currency: Record<string, number>;
+}
+
+export type BudgetSource =
+  | 'custom_budget_plan'
+  | 'preference_range_upper'
+  | 'open_ended_preference'
+  | 'not_configured';
+
+export interface BudgetSummaryResponse {
+  budget_id: string | null;
+  budget_limit: number | null;
+  budget_currency: string | null;
+  budget_source: BudgetSource;
+  budget_preference_label: string | null;
+  budget_min: number | null;
+  budget_max: number | null;
+  budget_context: string | null;
+  allocated_amount: number | null;
+  allocated_totals_by_currency: Record<string, number>;
+  currency_status: BudgetCurrencyStatus;
+  remaining_amount: number | null;
+  is_over_budget: boolean | null;
+  over_budget_amount: number | null;
+  utilization_pct: number | null;
+  expenses_count: number;
+  expenses: PlannedExpenseOut[];
+  updated_at: string | null;
+  disclaimer: string;
+}
+
+export interface ExpenseDeleteResponse {
+  deleted: boolean;
+  expense_id: string;
+}
+
+export type CarePlanStatus = 'in_progress' | 'completed';
+
+export interface CarePlanCreateRequest {
+  plan_name: string;
+}
+
+export interface CarePlanUpdateRequest {
+  plan_name?: string;
+  status?: CarePlanStatus;
+}
+
+export interface CarePlanOut {
+  plan_id: string;
+  plan_name: string;
+  status: CarePlanStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CarePlanListResponse {
+  items: CarePlanOut[];
+  total_count: number;
+  completed_count: number;
+  in_progress_count: number;
+  disclaimer: string;
+}
+
+export interface CarePlanDeleteResponse {
+  deleted: boolean;
+  plan_id: string;
+}
