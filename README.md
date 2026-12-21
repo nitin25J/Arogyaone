@@ -49,3 +49,78 @@ Arogyaone brings healthcare discovery, reference-cost information and personal p
 - Display unavailable or missing information without fabricating values.
 
 **Platform Principle:** Reliable information, transparent costs and informed healthcare decisions.
+
+## 03. System Architecture
+
+Arogyaone follows a layered architecture that separates the user interface, backend business logic, data storage and AI-powered information retrieval.
+
+### Architecture Diagram
+
+```mermaid
+flowchart TB
+    U["User"]
+
+    subgraph FE["Frontend Layer"]
+        UI["React 19 + TypeScript"]
+        ROUTES["Application Pages & Components"]
+        API["Centralized API Client"]
+        UI --> ROUTES
+        ROUTES --> API
+    end
+
+    subgraph BE["Backend Layer"]
+        REST["FastAPI REST API"]
+        SERVICE["Business Logic & Services"]
+        AI["AI Assistant Orchestration"]
+        REST --> SERVICE
+        REST --> AI
+    end
+
+    subgraph DATA["Data Layer"]
+        DB[("Supabase PostgreSQL")]
+        INGEST["Data Ingestion & Validation"]
+        SOURCES["Verified Data Sources"]
+        SOURCES --> INGEST
+        INGEST --> DB
+    end
+
+    GEMINI["Google Gemini API"]
+
+    U --> UI
+    API <-->|"HTTP / JSON"| REST
+    SERVICE <-->|"SQLAlchemy"| DB
+    AI -->|"Read-only retrieval tools"| SERVICE
+    AI <-->|"Model requests & responses"| GEMINI
+
+    classDef frontend fill:#123D60,stroke:#27C9C1,color:#FFFFFF,stroke-width:2px
+    classDef backend fill:#123D60,stroke:#38BDF8,color:#FFFFFF,stroke-width:2px
+    classDef database fill:#164E45,stroke:#27C9C1,color:#FFFFFF,stroke-width:2px
+    classDef external fill:#263746,stroke:#94A3B8,color:#FFFFFF,stroke-width:1.5px
+
+    class U,UI,ROUTES,API frontend
+    class REST,SERVICE,AI backend
+    class DB,INGEST database
+    class SOURCES,GEMINI external
+```
+
+### Architecture Layers
+
+| Layer | Responsibility | Technology |
+|---|---|---|
+| Frontend | User interface and application state | React, TypeScript, Vite |
+| API | Request handling and validation | FastAPI, Pydantic |
+| Services | Business logic and data operations | Python, SQLAlchemy |
+| Database | Structured healthcare and workspace data | Supabase PostgreSQL |
+| AI | Natural-language interaction and retrieval | Google Gemini |
+| Ingestion | Source validation and data loading | Python |
+
+### Communication Flow
+
+1. Users interact with the React frontend.
+2. The centralized API client sends HTTP requests to FastAPI.
+3. Backend services validate requests and perform database operations.
+4. PostgreSQL supplies structured healthcare and workspace information.
+5. The AI assistant uses approved read-only retrieval tools when required.
+6. Results are returned to the frontend for display.
+
+**Architecture Principle:** Modular components, centralized API communication, structured data storage and source-grounded information retrieval.
