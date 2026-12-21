@@ -367,6 +367,7 @@ The frontend and backend are designed to communicate through documented REST API
 
 
 
+
 ## 05. Backend Architecture
 
 Arogyaone uses a modular backend architecture built with **Python and FastAPI**. The backend separates API request handling, validation, business logic, database operations and AI orchestration into dedicated modules.
@@ -608,4 +609,75 @@ The service layer contains the core healthcare operations independently of HTTP 
 
 ### 5.7 Database Access Layer
 
-**Location:** `
+**Location:** `backend/app/db/`
+
+The database access layer centralizes PostgreSQL connectivity and session management.
+
+| Module | Responsibility |
+|---|---|
+| `base.py` | SQLAlchemy declarative base |
+| `session.py` | Database engine and session factory |
+| `dependencies.py` | FastAPI database session dependency |
+
+**Database request lifecycle:**
+
+1. The API endpoint receives a validated request.
+2. The database dependency provides a SQLAlchemy session.
+3. The appropriate service executes parameterized queries.
+4. SQLAlchemy communicates with PostgreSQL through psycopg v3.
+5. Retrieved records are transformed through response schemas.
+6. The session is closed after request processing.
+
+Alembic manages database schema evolution and migration history.
+
+### 5.8 AI Assistant Orchestration
+
+The AI subsystem separates natural-language processing, database retrieval and external model communication.
+
+| Module | Responsibility |
+|---|---|
+| `assistant_service.py` | Assistant request orchestration and response generation |
+| `assistant_retrieval.py` | Validation and execution of read-only retrieval tools |
+| `ai_provider.py` | Gemini model communication and provider configuration |
+
+The assistant uses nine allow-listed retrieval operations that reuse the existing healthcare service layer.
+
+**Model configuration:**
+
+- Primary: `gemini-helium`
+- Fallback: `gemini-3.5-flash-lite`
+
+When a confirmed model-specific quota exhaustion occurs, the backend can attempt the fallback model once while preserving completed retrieval results.
+
+Neither model receives unrestricted SQL execution or database-write permissions.
+
+### 5.9 Clinical Governance
+
+Clinical governance is maintained separately from the active healthcare discovery and pricing services.
+
+It includes:
+
+- Clinical source management.
+- Canonical specialty definitions.
+- Symptom concepts.
+- Symptom-to-specialty mapping infrastructure.
+- Emergency rule infrastructure.
+- Clinical review and approval records.
+- Facility specialty-code mapping.
+
+Clinical navigation remains fail-closed until the required clinical evidence and approval conditions are satisfied.
+
+### 5.10 Request Processing Lifecycle
+
+A typical backend request follows this sequence:
+
+1. FastAPI receives an HTTP request.
+2. Application middleware processes request identification, logging, CORS and rate limiting.
+3. The API router directs the request to the appropriate endpoint.
+4. Pydantic validates the incoming request.
+5. The service layer performs the required business operations.
+6. SQLAlchemy retrieves the necessary PostgreSQL records.
+7. The response is validated and serialized.
+8. FastAPI returns structured JSON to the frontend.
+
+This modular architecture keeps API routing, validation, healthcare business logic, data access and AI orchestration separated while allowing them to function as one integrated backend.
