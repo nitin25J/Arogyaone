@@ -681,3 +681,393 @@ A typical backend request follows this sequence:
 8. FastAPI returns structured JSON to the frontend.
 
 This modular architecture keeps API routing, validation, healthcare business logic, data access and AI orchestration separated while allowing them to function as one integrated backend.
+
+
+
+## 06. Database Architecture
+
+Arogyaone uses **Supabase PostgreSQL 17** as its centralized relational database. The database follows a structured, normalized design that organizes healthcare facility records, professional registries, diagnostic catalogues, procedure tariffs, medicine prices and source metadata into relational entities.
+
+The database architecture consists of **17 application tables**, divided into two primary domains:
+
+- **Healthcare Data Domain:** 10 tables containing imported healthcare records and reference information.
+- **Clinical Governance Domain:** 7 tables providing infrastructure for evidence-backed specialties, symptom concepts, clinical mappings, emergency rules and review history.
+
+Database operations are managed using SQLAlchemy 2.x with psycopg v3, while Alembic maintains database schema versions and migrations.
+
+### 6.1 Database Technology Stack
+
+| Technology | Responsibility |
+|---|---|
+| **Supabase PostgreSQL 17** | Central relational database |
+| **SQLAlchemy 2.x** | ORM and relational data access |
+| **psycopg v3** | PostgreSQL connectivity |
+| **Alembic** | Schema migrations and version management |
+| **PostgreSQL pg_trgm** | Trigram-based similarity search |
+| **GIN Indexes** | Accelerated fuzzy text-search operations |
+
+### 6.2 Healthcare Data Entity Relationship Diagram
+
+The healthcare data domain contains 10 relational tables. Source metadata provides provenance for imported records, while dedicated relationships connect facilities, geographic metadata, professionals, services and their corresponding reference-price records.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#12345B','primaryTextColor':'#F0F7FF','primaryBorderColor':'#55A9F5','lineColor':'#46B6DE','secondaryColor':'#153D54','tertiaryColor':'#103C57','fontFamily':'Arial'}}}%%
+erDiagram
+
+    SOURCES {
+        string source_id PK
+        string source_name
+        string original_url
+        date collection_date
+        date effective_date
+        string source_type
+        string pricing_scope
+    }
+
+    HOSPITALS {
+        string hospital_id PK
+        int source_serial_no
+        string hospital_name
+        string district
+        string state
+        string hospital_type
+        string empanelment_type
+        string source_id FK
+    }
+
+    FACILITY_LOCATIONS {
+        string hospital_id PK, FK
+        string address
+        string locality
+        string district
+        string state
+        string pin_code
+        decimal latitude
+        decimal longitude
+        string source_id FK
+    }
+
+    DOCTORS {
+        string doctor_id PK
+        string hp_id
+        string registration_number
+        string doctor_name
+        string doctor_category
+        string registering_council
+        int registration_year
+        string source_id FK
+    }
+
+    DOCTOR_HOSPITAL_AFFILIATIONS {
+        string affiliation_id PK
+        string doctor_id FK
+        string hospital_id FK
+        string affiliation_source
+        string verification_status
+        string source_id FK
+    }
+
+    ACCREDITATIONS {
+        string accreditation_id PK
+        string hospital_id FK
+        string accreditation_type
+        string accreditation_number
+        date valid_from
+        date valid_to
+        string source_id FK
+    }
+
+    MEDICAL_SERVICES {
+        string service_id PK
+        string service_type
+        string category
+        string service_name
+        string patient_guide
+        string source_id FK
+    }
+
+    DIAGNOSTIC_PRICES {
+        string diagnostic_id PK
+        string service_id FK
+        decimal price
+        string currency
+        string price_type
+        boolean is_price_missing
+        string source_id FK
+    }
+
+    PROCEDURE_PRICES {
+        string procedure_id PK
+        int cghs_sr_no
+        string procedure_name
+        string section
+        decimal non_nabh_rate
+        decimal nabh_rate
+        boolean is_deleted_or_cross_ref
+        string source_id FK
+    }
+
+    MEDICINE_PRICES {
+        int drug_code PK
+        int source_sr_no
+        string generic_name
+        string unit_size
+        decimal mrp
+        string currency
+        boolean is_zero_mrp
+        string source_id FK
+    }
+
+    SOURCES ||--o{ HOSPITALS : documents
+    SOURCES ||--o{ FACILITY_LOCATIONS : documents
+    SOURCES ||--o{ DOCTORS : documents
+    SOURCES ||--o{ DOCTOR_HOSPITAL_AFFILIATIONS : documents
+    SOURCES ||--o{ ACCREDITATIONS : documents
+    SOURCES ||--o{ MEDICAL_SERVICES : documents
+    SOURCES ||--o{ DIAGNOSTIC_PRICES : documents
+    SOURCES ||--o{ PROCEDURE_PRICES : documents
+    SOURCES ||--o{ MEDICINE_PRICES : documents
+
+    HOSPITALS ||--o| FACILITY_LOCATIONS : has
+    HOSPITALS ||--o{ DOCTOR_HOSPITAL_AFFILIATIONS : associated_through
+    DOCTORS ||--o{ DOCTOR_HOSPITAL_AFFILIATIONS : associated_through
+    HOSPITALS ||--o{ ACCREDITATIONS : has_verified_records
+
+    MEDICAL_SERVICES ||--o| DIAGNOSTIC_PRICES : has_reference_price
+
+    classDef master fill:#12345B,stroke:#55A9F5,color:#F0F7FF,stroke-width:2px;
+    classDef healthcare fill:#153D54,stroke:#36B8B0,color:#E5FFFC,stroke-width:1.5px;
+    classDef pricing fill:#17466B,stroke:#46B6DE,color:#F3FAFF,stroke-width:1.5px;
+
+    class SOURCES master;
+    class HOSPITALS,FACILITY_LOCATIONS,DOCTORS,DOCTOR_HOSPITAL_AFFILIATIONS,ACCREDITATIONS,MEDICAL_SERVICES healthcare;
+    class DIAGNOSTIC_PRICES,PROCEDURE_PRICES,MEDICINE_PRICES pricing;
+```
+
+### 6.3 Clinical Governance Entity Relationship Diagram
+
+The clinical governance domain is designed to support evidence-backed clinical information through source traceability, controlled lifecycle states and review requirements.
+
+These tables provide infrastructure for future clinical functionality. Their existence does not mean that symptom-based recommendations or emergency classification are currently enabled.
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#263954','primaryTextColor':'#F1F6FF','primaryBorderColor':'#8DB7E8','lineColor':'#46B6DE','secondaryColor':'#153D54','tertiaryColor':'#29394D','fontFamily':'Arial'}}}%%
+erDiagram
+
+    CLINICAL_SOURCES {
+        string clinical_source_id PK
+        string source_title
+        string issuing_organization
+        string source_url
+        date publication_date
+        date revision_date
+        string geographic_applicability
+        string license_type
+        string reuse_permission_status
+        string source_verification_status
+    }
+
+    CANONICAL_SPECIALTIES {
+        string specialty_id PK
+        string canonical_name
+        string authoritative_source_id FK
+        string authoritative_source_reference
+        string specialty_status
+    }
+
+    SYMPTOM_CONCEPTS {
+        string symptom_id PK
+        string canonical_term
+        string description
+        string terminology_system
+        string terminology_code
+        string source_id FK
+        string verification_status
+    }
+
+    SYMPTOM_SPECIALTY_MAPPINGS {
+        string mapping_id PK
+        string symptom_id FK
+        string specialty_id FK
+        string source_id FK
+        string source_document_version
+        string evidence_reference
+        string evidence_reuse_status
+        string clinical_review_status
+        string approval_status
+        int mapping_version
+    }
+
+    EMERGENCY_RED_FLAG_RULES {
+        string rule_id PK
+        string rule_identifier
+        string rule_description
+        string source_id FK
+        string source_document_version
+        string evidence_locator
+        string clinical_review_status
+        string approval_status
+    }
+
+    CLINICAL_REVIEW_AUDIT_LOG {
+        string review_id PK
+        string entity_type
+        string entity_id
+        string reviewer_identifier
+        string reviewer_qualification
+        string verification_status
+        string review_decision
+        datetime reviewed_at
+    }
+
+    FACILITY_SPECIALTY_CODE_DICTIONARY {
+        string dictionary_id PK
+        string source_system
+        string original_specialty_code
+        string canonical_specialty_id FK
+        string source_id FK
+        string evidence_reference
+        string verification_status
+        string approval_status
+    }
+
+    CLINICAL_SOURCES ||--o{ CANONICAL_SPECIALTIES : supports
+    CLINICAL_SOURCES ||--o{ SYMPTOM_CONCEPTS : supports
+    CLINICAL_SOURCES ||--o{ SYMPTOM_SPECIALTY_MAPPINGS : provides_evidence
+    CLINICAL_SOURCES ||--o{ EMERGENCY_RED_FLAG_RULES : provides_evidence
+    CLINICAL_SOURCES ||--o{ FACILITY_SPECIALTY_CODE_DICTIONARY : provides_evidence
+
+    SYMPTOM_CONCEPTS ||--o{ SYMPTOM_SPECIALTY_MAPPINGS : mapped_from
+    CANONICAL_SPECIALTIES ||--o{ SYMPTOM_SPECIALTY_MAPPINGS : mapped_to
+    CANONICAL_SPECIALTIES o|--o{ FACILITY_SPECIALTY_CODE_DICTIONARY : referenced_by
+
+    classDef master fill:#12345B,stroke:#55A9F5,color:#F0F7FF,stroke-width:2px;
+    classDef clinical fill:#263954,stroke:#8DB7E8,color:#F1F6FF,stroke-width:1.5px;
+    classDef governance fill:#153D54,stroke:#36B8B0,color:#E5FFFC,stroke-width:1.5px;
+
+    class CLINICAL_SOURCES master;
+    class CANONICAL_SPECIALTIES,SYMPTOM_CONCEPTS,SYMPTOM_SPECIALTY_MAPPINGS,EMERGENCY_RED_FLAG_RULES,FACILITY_SPECIALTY_CODE_DICTIONARY clinical;
+    class CLINICAL_REVIEW_AUDIT_LOG governance;
+```
+
+**Relationship note:** `clinical_review_audit_log` uses a polymorphic `entity_type` and `entity_id` reference rather than a conventional foreign key. This allows it to record review history for multiple governed entity types.
+
+### 6.4 Database Table Classification
+
+The 17 application tables are organized into the following groups.
+
+| Domain | Tables | Purpose |
+|---|---:|---|
+| Source Management | 1 | Original source information and pricing scope |
+| Facility Management | 3 | Hospitals, geographic metadata and facility records |
+| Professional Management | 2 | Professional registry and hospital affiliation infrastructure |
+| Clinical Facility Verification | 1 | Verified accreditation records |
+| Service Catalogue | 1 | Laboratory and radiology services |
+| Diagnostic Pricing | 1 | Diagnostic reference prices |
+| Procedure Pricing | 1 | CGHS procedure tariffs |
+| Medicine Pricing | 1 | PMBI medicine reference prices |
+| Clinical Evidence Management | 2 | Clinical sources and canonical specialties |
+| Clinical Concepts & Mapping | 2 | Symptom concepts and specialty mappings |
+| Emergency Governance | 1 | Evidence-backed emergency rule infrastructure |
+| Clinical Review & Facility Mapping | 1 | Review history and facility specialty-code dictionary |
+
+**Total: 17 application tables — 10 healthcare data tables and 7 clinical infrastructure tables.**
+
+### 6.5 Healthcare Dataset Distribution
+
+The original imported dataset contains **5,254 records** across 10 CSV collections.
+
+| Database Table | Records | Data Classification |
+|---|---:|---|
+| `sources` | 5 | Data provenance |
+| `hospitals` | 233 | Healthcare facility registry |
+| `facility_locations` | 233 | Facility location metadata |
+| `doctors` | 156 | Healthcare professional registry |
+| `doctor_hospital_affiliations` | 0 | Verified affiliation infrastructure |
+| `accreditations` | 0 | Accreditation infrastructure |
+| `medical_services` | 159 | Diagnostic service catalogue |
+| `diagnostic_prices` | 159 | Diagnostic reference prices |
+| `procedure_prices` | 1,856 | CGHS Bhopal procedure tariffs |
+| `medicine_prices` | 2,453 | PMBI medicine MRPs |
+| **Total** | **5,254** | **Imported healthcare records** |
+
+The seven clinical infrastructure tables are separate from these imported records and currently contain no approved clinical mappings or emergency rules.
+
+### 6.6 Important Database Relationships
+
+**1. Source-to-Record Relationships**
+
+The `sources` table acts as the primary provenance reference for the imported healthcare datasets.
+
+Source identifiers are retained across facilities, professionals, medical services and pricing records.
+
+**2. Hospital and Location Relationship**
+
+`hospitals` and `facility_locations` have a one-to-zero-or-one relationship through `hospital_id`.
+
+Location fields are nullable where the original dataset does not provide verified geographic information.
+
+**3. Professional and Hospital Affiliations**
+
+`doctor_hospital_affiliations` acts as a junction table connecting professionals and hospitals.
+
+This supports a many-to-many relationship when verified affiliation records become available.
+
+The currently imported dataset contains zero affiliation records. Therefore, the application must not assume that a professional is associated with a particular hospital.
+
+**4. Medical Services and Diagnostic Prices**
+
+`medical_services` and `diagnostic_prices` have a one-to-zero-or-one relationship.
+
+Each diagnostic price references a unique medical service through `service_id`.
+
+**5. Procedure and Medicine References**
+
+Procedure and medicine records maintain their source relationships independently.
+
+Their prices are reference-list information and are not directly associated with individual hospital quotations.
+
+**6. Clinical Evidence and Approval Relationships**
+
+Clinical source records support specialty definitions, symptom concepts, mappings, emergency rules and facility specialty-code definitions.
+
+Production approval requires the appropriate evidence and clinical review conditions.
+
+### 6.7 Data Integrity and Provenance
+
+The database preserves the original characteristics and limitations of the imported sources.
+
+- Missing diagnostic prices remain `NULL`.
+- Deleted or cross-reference CGHS procedure records retain their exclusion flags and missing rates.
+- Zero-MRP medicine records retain their original values and are not classified as free medicines.
+- Missing facility coordinates and address information remain unavailable.
+- Empty affiliation and accreditation tables do not produce fabricated relationships or claims.
+- Source identifiers and pricing classifications are retained for traceability.
+
+### 6.8 Database Migration and Integrity Management
+
+Database schema evolution is managed through Alembic migrations.
+
+The migration system maintains a versioned history of changes to the application schema.
+
+The database architecture enforces:
+- Primary-key constraints.
+- Foreign-key relationships.
+- Unique constraints.
+- Check constraints.
+- Nullable-value boundaries.
+- Referential integrity.
+- Database indexes.
+
+PostgreSQL `pg_trgm` is enabled in the `extensions` schema, with eight GIN trigram indexes supporting typo-tolerant search across selected healthcare fields.
+
+### 6.9 Database Design Principles
+
+The Arogyaone database follows these principles:
+
+- **Relational Integrity:** Healthcare entities maintain explicit and validated relationships.
+- **Source Traceability:** Imported records preserve links to their source metadata.
+- **Null Preservation:** Missing information is not replaced with assumed values.
+- **Domain Separation:** Healthcare records and clinical governance infrastructure remain logically separated.
+- **Controlled Clinical Approval:** Unverified information cannot become an approved production recommendation.
+- **Scalable Schema Evolution:** Alembic supports controlled changes as the platform develops.
