@@ -124,3 +124,70 @@ flowchart TB
 6. Results are returned to the frontend for display.
 
 **Architecture Principle:** Modular components, centralized API communication, structured data storage and source-grounded information retrieval.
+
+
+## 04. Frontend Architecture
+
+Arogyaone uses a component-based frontend built with React and TypeScript. Its structure separates application pages, reusable UI components, shared state and API communication.
+
+### Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| React 19 | Component-based user interface |
+| TypeScript 5.8 | Static typing |
+| Vite | Development server and build tool |
+| React Router 7 | Application navigation |
+| Tailwind CSS 4 | Styling and responsive layouts |
+| Lucide React | Interface icons |
+| Fetch API | Backend HTTP communication |
+
+### Application Structure
+
+| Module | Responsibility |
+|---|---|
+| Dashboard | Healthcare overview and workspace preferences |
+| Healthcare Discovery | Search facilities, professionals and services |
+| Facility Comparison | Compare available facility attributes |
+| Cost Estimator | Estimate costs from available reference prices |
+| Budget Planner | Manage budgets and planned expenses |
+| My Care Plans | Manage personal care-plan checklists |
+| Medical Reports | Local file-selection preview |
+| AI Assistant | Natural-language healthcare information retrieval |
+| Preferences & Privacy | Manage workspace preferences and privacy controls |
+
+### Frontend Code Organization
+
+```text
+frontend/
+├── public/
+│   └── images/
+├── src/
+│   ├── components/
+│   │   ├── layout/
+│   │   ├── onboarding/
+│   │   └── ui/
+│   ├── context/
+│   │   └── WorkspaceContext.tsx
+│   ├── pages/
+│   ├── services/
+│   │   └── api.ts
+│   ├── types/
+│   │   └── api.ts
+│   ├── utils/
+│   ├── App.tsx
+│   └── main.tsx
+├── index.html
+├── package.json
+└── vite.config.ts
+```
+
+### State and API Management
+
+- **Centralized API Client:** `services/api.ts` manages backend requests through `VITE_API_BASE_URL`.
+- **Shared Workspace State:** `WorkspaceContext.tsx` manages workspace initialization, preferences, budgets and care plans.
+- **Type Safety:** `types/api.ts` defines TypeScript interfaces for API requests and responses.
+- **Workspace Persistence:** An anonymous workspace token is stored in browser local storage; persistent workspace data is retrieved from the backend.
+- **Temporary UI State:** Comparison selections and estimator cart items use session storage.
+
+**Note:** Medical Reports currently supports local browser file selection and preview only. It does not perform backend upload, OCR or medical analysis.
