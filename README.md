@@ -195,7 +195,7 @@ frontend/
 
 ## 05. Backend Architecture
 
-Arogyaone uses **FastAPI** to expose REST APIs, validate requests and coordinate business logic between the frontend, application services and PostgreSQL database.
+Arogyaone uses **FastAPI** to handle API requests, validate data, execute business logic and communicate with PostgreSQL.
 
 ### Technology Stack
 
@@ -203,246 +203,62 @@ Arogyaone uses **FastAPI** to expose REST APIs, validate requests and coordinate
 |---|---|
 | Python 3.13 | Backend language |
 | FastAPI | REST API framework |
-| Pydantic v2 | Request and response validation |
+| Pydantic v2 | Data validation |
 | SQLAlchemy 2.x | Database ORM |
 | Alembic | Database migrations |
 | Psycopg 3 | PostgreSQL connectivity |
 | Pytest | Backend testing |
 
-### Backend System Architecture
+### Backend Request Flow
 
-The following diagram illustrates the backend's major components and their interactions, from incoming HTTP requests to database operations and AI-powered retrieval.
+The backend follows a layered architecture, connecting API requests to application services, database operations and AI-powered retrieval.
 
 ```mermaid
 flowchart TB
-    CLIENT["React Frontend<br/>Centralized API Client"]
-    HTTP["HTTP Request<br/>JSON Payload + Headers"]
+    A["Frontend API Client"]
+    B["FastAPI Application<br/>CORS · Rate Limiting · Logging"]
+    C["API Routers<br/>Healthcare · Pricing · Workspace · AI"]
+    D["Validation & Access Control<br/>Pydantic · Workspace Token"]
+    E["Application Services<br/>Search · Cost · Budget · Care Plans"]
+    F[("SQLAlchemy ORM<br/>Supabase PostgreSQL")]
+    G["AI Assistant<br/>Gemini + Read-only Retrieval Tools"]
+    H["API Response"]
 
-    subgraph CORE["BACKEND CORE & MIDDLEWARE"]
-        direction TB
-        APP["FastAPI Application"]
-        CORS["CORS Middleware"]
-        RATE["Rate Limiting"]
-        EXCEPTION["Exception Handling"]
-        LOG["Structured Logging<br/>Sensitive Data Redaction"]
-        CONFIG["Centralized Settings<br/>Environment Configuration"]
+    A --> B --> C
+    C --> D --> E
+    E <--> F
+    E <--> G
+    G --> H
+    E --> H
 
-        APP --> CORS
-        CORS --> RATE
-        RATE --> EXCEPTION
-        EXCEPTION --> LOG
-        CONFIG -.-> APP
-        CONFIG -.-> RATE
-        CONFIG -.-> LOG
-    end
-
-    subgraph API["API LAYER — ROUTERS & ENDPOINTS"]
-        direction TB
-
-        V1["API v1 Router"]
-
-        subgraph PUBLIC["Public Healthcare APIs"]
-            direction LR
-            HEALTH["Health & Metadata"]
-            FAC["Facilities"]
-            PRO["Professionals"]
-            SERV["Medical Services"]
-            PRICE["Diagnostic / Procedure / Medicine Prices"]
-            SEARCH["Search & Suggestions"]
-            COMP["Facility Comparisons"]
-            COST["Cost Estimates"]
-            SOURCE["Source Information"]
-        end
-
-        subgraph PRIVATE["Workspace-Scoped APIs"]
-            direction LR
-            WORK["Workspaces"]
-            PREF["Preferences"]
-            BUDGET["Budget & Expenses"]
-            CARE["Care Plans"]
-        end
-
-        ASSIST["AI Assistant API"]
-
-        V1 --> HEALTH
-        V1 --> FAC
-        V1 --> PRO
-        V1 --> SERV
-        V1 --> PRICE
-        V1 --> SEARCH
-        V1 --> COMP
-        V1 --> COST
-        V1 --> SOURCE
-        V1 --> WORK
-        V1 --> PREF
-        V1 --> BUDGET
-        V1 --> CARE
-        V1 --> ASSIST
-    end
-
-    subgraph VALIDATION["VALIDATION & ACCESS CONTROL"]
-        direction TB
-        SCHEMA["Pydantic v2 Schemas<br/>Request / Response Validation"]
-        AUTH["Workspace Authentication<br/>X-Workspace-Token"]
-        TOKEN["Token Verification<br/>Hash, Expiry & Revocation"]
-    end
-
-    subgraph SERVICES["APPLICATION SERVICE LAYER"]
-        direction TB
-
-        subgraph HEALTH_SERVICES["Healthcare Services"]
-            direction LR
-            FS["Facility & Professional Services"]
-            SS["Search & Service Catalogue"]
-            PS["Pricing Services"]
-            CS["Comparison Service"]
-            ES["Cost Estimation Service"]
-            SOS["Source Information Service"]
-        end
-
-        subgraph WORK_SERVICES["Workspace Services"]
-            direction LR
-            WS["Workspace Service"]
-            PRS["Preferences Service"]
-            BS["Budget Service"]
-            CPS["Care Plan Service"]
-        end
-
-        AOS["AI Assistant Orchestration"]
-    end
-
-    subgraph AI["AI PROVIDER & RETRIEVAL"]
-        direction TB
-        TOOLS["Nine Allow-listed<br/>Read-Only Retrieval Tools"]
-        PROVIDER["Google Gen AI SDK<br/>Provider Adapter"]
-        PRIMARY["Primary Model<br/>Gemini Helium"]
-        FALLBACK["Fallback Model<br/>Gemini 3.5 Flash-Lite"]
-        RESPONSE["Grounded Response<br/>Validation & Formatting"]
-
-        AOS --> TOOLS
-        AOS <--> PROVIDER
-        PROVIDER --> PRIMARY
-        PROVIDER --> FALLBACK
-        PRIMARY --> RESPONSE
-        FALLBACK --> RESPONSE
-    end
-
-    subgraph DATA["DATABASE ACCESS LAYER"]
-        direction TB
-        ORM["SQLAlchemy ORM Models"]
-        SESSION["Database Session & Engine"]
-        MIGRATION["Alembic Migration Management"]
-
-        subgraph DB["SUPABASE POSTGRESQL"]
-            direction TB
-            HDB[("Healthcare Data<br/>Facilities, Professionals,<br/>Services, Prices & Sources")]
-            CDB[("Clinical Governance<br/>7 Governance Tables")]
-            WDB[("Workspace Data<br/>Workspaces, Preferences,<br/>Budgets, Expenses & Care Plans")]
-        end
-
-        ORM --> SESSION
-        SESSION <--> HDB
-        SESSION <--> CDB
-        SESSION <--> WDB
-        MIGRATION -.-> DB
-    end
-
-    CLIENT --> HTTP
-    HTTP --> APP
-    LOG --> V1
-
-    FAC --> SCHEMA
-    PRO --> SCHEMA
-    SERV --> SCHEMA
-    PRICE --> SCHEMA
-    COMP --> SCHEMA
-    COST --> SCHEMA
-    SEARCH --> SCHEMA
-    SOURCE --> SCHEMA
-    WORK --> SCHEMA
-    PREF --> SCHEMA
-    BUDGET --> SCHEMA
-    CARE --> SCHEMA
-    ASSIST --> SCHEMA
-    HEALTH --> SCHEMA
-
-    SCHEMA --> FS
-    SCHEMA --> SS
-    SCHEMA --> PS
-    SCHEMA --> CS
-    SCHEMA --> ES
-    SCHEMA --> SOS
-
-    WORK --> AUTH
-    PREF --> AUTH
-    BUDGET --> AUTH
-    CARE --> AUTH
-    AUTH --> TOKEN
-    TOKEN --> WS
-
-    WORK --> WS
-    PREF --> PRS
-    BUDGET --> BS
-    CARE --> CPS
-    ASSIST --> AOS
-
-    TOOLS --> FS
-    TOOLS --> SS
-    TOOLS --> PS
-    TOOLS --> CS
-    TOOLS --> ES
-    TOOLS --> SOS
-
-    FS --> ORM
-    SS --> ORM
-    PS --> ORM
-    CS --> ORM
-    ES --> ORM
-    SOS --> ORM
-    WS --> ORM
-    PRS --> ORM
-    BS --> ORM
-    CPS --> ORM
-
-    RESPONSE --> ASSIST
-    ASSIST --> CLIENT
-
-    classDef client fill:#123D60,stroke:#27C9C1,color:#FFFFFF,stroke-width:2px
-    classDef core fill:#263746,stroke:#38BDF8,color:#FFFFFF,stroke-width:1.5px
     classDef api fill:#123D60,stroke:#38BDF8,color:#FFFFFF,stroke-width:2px
-    classDef security fill:#493B22,stroke:#D6A84B,color:#FFFFFF,stroke-width:2px
     classDef service fill:#164E45,stroke:#27C9C1,color:#FFFFFF,stroke-width:2px
-    classDef ai fill:#34305B,stroke:#A78BFA,color:#FFFFFF,stroke-width:2px
-    classDef database fill:#164E45,stroke:#27C9C1,color:#FFFFFF,stroke-width:2px
-
-    class CLIENT,HTTP client
-    class APP,CORS,RATE,EXCEPTION,LOG,CONFIG core
-    class V1,HEALTH,FAC,PRO,SERV,PRICE,SEARCH,COMP,COST,SOURCE,WORK,PREF,BUDGET,CARE,ASSIST api
-    class SCHEMA,AUTH,TOKEN security
-    class FS,SS,PS,CS,ES,SOS,WS,PRS,BS,CPS service
-    class AOS,TOOLS,PROVIDER,PRIMARY,FALLBACK,RESPONSE ai
-    class ORM,SESSION,MIGRATION,HDB,CDB,WDB database
+    classDef data fill:#263746,stroke:#94A3B8,color:#FFFFFF,stroke-width:2px
+    class A,B,C,D api
+    class E,G,H service
+    class F data
 ```
 
 ### Core Backend Modules
 
-- **API Layer:** Provides healthcare discovery, pricing, cost estimation, comparison, assistant and workspace endpoints.
-- **Validation Layer:** Uses Pydantic schemas to validate request payloads and response structures.
-- **Authentication:** Validates anonymous workspace ownership using `X-Workspace-Token`.
-- **Service Layer:** Implements healthcare retrieval, pricing calculations, workspace management and persistence.
-- **Database Layer:** Uses SQLAlchemy models and database sessions to interact with PostgreSQL.
-- **AI Integration:** Uses Google Gemini with approved, read-only retrieval tools.
-- **Core Infrastructure:** Provides configuration, CORS, exception handling, logging and rate limiting.
-- **Migration Management:** Uses Alembic to manage database schema changes.
+- **API Layer:** Handles healthcare discovery, pricing, comparisons, cost estimates and workspace operations.
+- **Validation & Security:** Validates requests and enforces anonymous workspace access.
+- **Service Layer:** Implements business logic, calculations and database operations.
+- **Database Layer:** Uses SQLAlchemy and PostgreSQL for structured data persistence.
+- **AI Integration:** Connects Gemini to approved, read-only healthcare retrieval tools.
+- **Core Infrastructure:** Manages configuration, logging, exception handling and rate limiting.
 
 ### Workspace Security
 
-Arogyaone uses anonymous workspace authentication. Workspace tokens are hashed before database storage, validated through backend dependencies and can be revoked.
+Anonymous workspace tokens are hashed before database storage, validated through backend dependencies and can be revoked.
 
 This provides workspace-level access control, not user login or JWT authentication.
 
 ### AI Access Restrictions
 
-The AI assistant interacts with approved retrieval tools and existing backend services. It does not receive arbitrary SQL execution or database write permissions.
+The AI assistant uses approved retrieval tools and existing backend services. It has no arbitrary SQL execution or database write permissions.
 
-**Backend Principle:** Modular API design, validated requests, controlled workspace access, reusable business services and database-grounded responses.
+**Backend Principle:** Modular APIs, validated requests, secure workspace access and database-grounded responses.
+
+
+
