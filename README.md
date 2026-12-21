@@ -191,3 +191,74 @@ frontend/
 - **Temporary UI State:** Comparison selections and estimator cart items use session storage.
 
 **Note:** Medical Reports currently supports local browser file selection and preview only. It does not perform backend upload, OCR or medical analysis.
+
+
+## 05. Backend Architecture
+
+Arogyaone uses **FastAPI** to expose REST APIs, validate requests and coordinate business logic between the frontend and PostgreSQL database.
+
+### Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Python 3.13 | Backend language |
+| FastAPI | REST API framework |
+| Pydantic v2 | Request and response validation |
+| SQLAlchemy 2.x | Database ORM |
+| Alembic | Database migrations |
+| Psycopg 3 | PostgreSQL connectivity |
+| Pytest | Backend testing |
+
+### Backend Request Flow
+
+```mermaid
+flowchart TB
+    CLIENT["Frontend API Client"]
+
+    subgraph BACKEND["FastAPI Backend"]
+        ROUTER["API Routers"]
+        VALIDATION["Pydantic Schemas"]
+        AUTH["Workspace Authentication"]
+        SERVICES["Service Layer"]
+        CORE["Configuration, Logging & Rate Limiting"]
+
+        ROUTER --> VALIDATION
+        ROUTER --> AUTH
+        VALIDATION --> SERVICES
+        AUTH --> SERVICES
+        CORE -.-> ROUTER
+    end
+
+    MODELS["SQLAlchemy Models"]
+    DB[("Supabase PostgreSQL")]
+
+    CLIENT -->|"HTTP Requests"| ROUTER
+    SERVICES --> MODELS
+    MODELS -->|"Database Operations"| DB
+    DB --> MODELS
+    MODELS --> SERVICES
+    SERVICES -->|"API Response"| CLIENT
+
+    classDef api fill:#123D60,stroke:#38BDF8,color:#FFFFFF,stroke-width:2px
+    classDef service fill:#164E45,stroke:#27C9C1,color:#FFFFFF,stroke-width:2px
+    classDef data fill:#263746,stroke:#94A3B8,color:#FFFFFF,stroke-width:1.5px
+
+    class CLIENT,ROUTER,VALIDATION,AUTH api
+    class SERVICES,CORE service
+    class MODELS,DB data
+```
+
+### Core Backend Modules
+
+- **API Endpoints:** Healthcare discovery, pricing, cost estimation, comparisons, assistant, workspaces, preferences, budgets and care plans.
+- **Service Layer:** Handles business rules, calculations, persistence and data retrieval.
+- **Schemas:** Validates incoming requests and outgoing responses.
+- **Models:** Define database entities and relationships.
+- **Core Infrastructure:** Centralized settings, exception handling, logging and rate limiting.
+- **Migrations:** Alembic manages database schema changes.
+
+### Workspace Security
+
+Arogyaone uses anonymous workspace authentication through the `X-Workspace-Token` header. Tokens are hashed before database storage, validated by backend dependencies and can be revoked.
+
+This is workspace-level access control, not a user login or JWT authentication system.
