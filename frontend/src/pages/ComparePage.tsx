@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Plus, Search, Trash2 } from 'lucide-react';
 import { api, ApiError } from '../services/api';
 import { useWorkspace } from '../context/WorkspaceContext';
@@ -31,8 +31,10 @@ export const ComparePage: React.FC = () => {
     message: string;
     requestId?: string | null;
   } | null>(null);
+  const candidatesSeqRef = useRef(0);
 
   const fetchCandidates = useCallback(async () => {
+    const seq = ++candidatesSeqRef.current;
     setCandidatesLoading(true);
     setCandidatesError(null);
     try {
@@ -42,16 +44,18 @@ export const ComparePage: React.FC = () => {
         page: 1,
         page_size: 12,
       });
-      setCandidates(res.items);
+      if (seq === candidatesSeqRef.current) setCandidates(res.items);
     } catch (err) {
-      setCandidates([]);
-      setCandidatesError(
-        err instanceof ApiError
-          ? { message: err.message, requestId: err.requestId }
-          : { message: 'Failed to search hospital facilities.' },
-      );
+      if (seq === candidatesSeqRef.current) {
+        setCandidates([]);
+        setCandidatesError(
+          err instanceof ApiError
+            ? { message: err.message, requestId: err.requestId }
+            : { message: 'Failed to search hospital facilities.' },
+        );
+      }
     } finally {
-      setCandidatesLoading(false);
+      if (seq === candidatesSeqRef.current) setCandidatesLoading(false);
     }
   }, [search, district]);
 

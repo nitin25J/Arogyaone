@@ -29,7 +29,8 @@ export const DashboardPage: React.FC = () => {
     metadataLoading,
     metadataError,
     refreshMetadata,
-    profile,
+    preferences,
+    preferencesLoading,
   } = useWorkspace();
 
   const [sourcesOpen, setSourcesOpen] = useState(false);
@@ -123,7 +124,7 @@ export const DashboardPage: React.FC = () => {
     {
       to: '/budget',
       title: 'Budget planner',
-      desc: 'Build a personal session expense plan from your own entries.',
+      desc: 'Build a personal expense plan saved to your workspace.',
       icon: Wallet,
     },
   ];
@@ -268,7 +269,9 @@ export const DashboardPage: React.FC = () => {
                 Your care starting point
               </h2>
               <p className="text-xs text-[#75858c] m-0 mt-0.5">
-                Based on preferences saved in this browser session.
+                {preferencesLoading
+                  ? 'Loading your anonymous workspace preferences…'
+                  : 'Persisted in your anonymous workspace.'}
               </p>
             </div>
             <button
@@ -286,8 +289,11 @@ export const DashboardPage: React.FC = () => {
               </span>
               <div>
                 <b className="block text-xs text-[#172b3a]">
-                  Looking around · {profile.district}
-                  {stateLabel ? `, ${stateLabel}` : ''}
+                  Looking around ·{' '}
+                  {preferences?.district ?? 'Not set yet'}
+                  {preferences?.state || stateLabel
+                    ? `, ${preferences?.state ?? stateLabel}`
+                    : ''}
                 </b>
                 <small className="text-[11px] text-[#75858c]">
                   District-level discovery; exact facility coordinates are
@@ -301,11 +307,14 @@ export const DashboardPage: React.FC = () => {
               </span>
               <div>
                 <b className="block text-xs text-[#172b3a]">
-                  Planning budget · {profile.budget}
+                  Planning budget ·{' '}
+                  {preferences?.budget_preference_label ?? 'Not set yet'}
                 </b>
                 <small className="text-[11px] text-[#75858c]">
-                  {profile.budgetType} · A personal preference, not a guaranteed
-                  bill.
+                  {preferences?.budget_applies_to
+                    ? `${preferences.budget_applies_to} · `
+                    : ''}
+                  A personal preference, not a guaranteed bill.
                 </small>
               </div>
             </div>
@@ -316,12 +325,12 @@ export const DashboardPage: React.FC = () => {
               <div>
                 <b className="block text-xs text-[#172b3a]">
                   Priorities ·{' '}
-                  {profile.priorities.length
-                    ? profile.priorities.join(' · ')
-                    : 'No specific preference'}
+                  {preferences?.priorities?.length
+                    ? preferences.priorities.join(' · ')
+                    : 'Not set yet'}
                 </b>
                 <small className="text-[11px] text-[#75858c]">
-                  You can update these session preferences at any time.
+                  You can update these workspace preferences at any time.
                 </small>
               </div>
             </div>

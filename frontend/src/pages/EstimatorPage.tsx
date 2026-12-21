@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Calculator, Plus, Search, Trash2 } from 'lucide-react';
 import { api, ApiError } from '../services/api';
 import { useWorkspace } from '../context/WorkspaceContext';
@@ -39,6 +39,7 @@ export const EstimatorPage: React.FC = () => {
   const [diagnostics, setDiagnostics] = useState<DiagnosticPriceItem[]>([]);
   const [procedures, setProcedures] = useState<ProcedurePriceItem[]>([]);
   const [medicines, setMedicines] = useState<MedicinePriceItem[]>([]);
+  const fetchSeqRef = useRef(0);
 
   const [estimate, setEstimate] = useState<CostEstimateResponse | null>(null);
   const [calculating, setCalculating] = useState(false);
@@ -48,6 +49,7 @@ export const EstimatorPage: React.FC = () => {
   } | null>(null);
 
   const fetchCatalogue = useCallback(async () => {
+    const seq = ++fetchSeqRef.current;
     setSearching(true);
     setSearchError(null);
     try {
@@ -57,7 +59,7 @@ export const EstimatorPage: React.FC = () => {
           page: 1,
           page_size: 12,
         });
-        setDiagnostics(res.items);
+        if (seq === fetchSeqRef.current) setDiagnostics(res.items);
       } else if (tab === 'procedure') {
         const res = await api.listProcedurePrices({
           q: query || undefined,
@@ -65,23 +67,25 @@ export const EstimatorPage: React.FC = () => {
           page: 1,
           page_size: 12,
         });
-        setProcedures(res.items);
+        if (seq === fetchSeqRef.current) setProcedures(res.items);
       } else {
         const res = await api.listMedicines({
           q: query || undefined,
           page: 1,
           page_size: 12,
         });
-        setMedicines(res.items);
+        if (seq === fetchSeqRef.current) setMedicines(res.items);
       }
     } catch (err) {
-      setSearchError(
-        err instanceof ApiError
-          ? { message: err.message, requestId: err.requestId }
-          : { message: 'Failed to load reference catalogue items.' },
-      );
+      if (seq === fetchSeqRef.current) {
+        setSearchError(
+          err instanceof ApiError
+            ? { message: err.message, requestId: err.requestId }
+            : { message: 'Failed to load reference catalogue items.' },
+        );
+      }
     } finally {
-      setSearching(false);
+      if (seq === fetchSeqRef.current) setSearching(false);
     }
   }, [tab, query]);
 
@@ -402,7 +406,20 @@ export const EstimatorPage: React.FC = () => {
                     Diagnostics Reference
                   </span>
                   <strong className="text-lg">
-                    {formatMoney(estimate.subtotals.diagnostics_reference_total)}
+                    {estimate.subtotals.diagnostics_reference_totals_by_currency &&
+                    Object.keys(
+                      estimate.subtotals.diagnostics_reference_totals_by_currency,
+                    ).length > 1
+                      ? Object.entries(
+                          estimate.subtotals
+                            .diagnostics_reference_totals_by_currency,
+                        )
+                          .map(([c, v]) => formatMoney(v, c))
+                          .join(' · ')
+                      : formatMoney(
+                          estimate.subtotals.diagnostics_reference_total,
+                          estimate.currency ?? 'INR',
+                        )}
                   </strong>
                 </div>
                 <div className="bg-white/10 border border-white/20 rounded-lg p-3">
@@ -410,7 +427,20 @@ export const EstimatorPage: React.FC = () => {
                     PMBI Medicines MRP
                   </span>
                   <strong className="text-lg">
-                    {formatMoney(estimate.subtotals.medicines_mrp_reference_total)}
+                    {estimate.subtotals.medicines_mrp_reference_totals_by_currency &&
+                    Object.keys(
+                      estimate.subtotals.medicines_mrp_reference_totals_by_currency,
+                    ).length > 1
+                      ? Object.entries(
+                          estimate.subtotals
+                            .medicines_mrp_reference_totals_by_currency,
+                        )
+                          .map(([c, v]) => formatMoney(v, c))
+                          .join(' · ')
+                      : formatMoney(
+                          estimate.subtotals.medicines_mrp_reference_total,
+                          estimate.currency ?? 'INR',
+                        )}
                   </strong>
                 </div>
                 <div className="bg-white/10 border border-white/20 rounded-lg p-3">
@@ -418,9 +448,22 @@ export const EstimatorPage: React.FC = () => {
                     CGHS Non-NABH
                   </span>
                   <strong className="text-lg">
-                    {formatMoney(
-                      estimate.subtotals.procedures_non_nabh_reference_total,
-                    )}
+                    {estimate.subtotals
+                      .procedures_non_nabh_reference_totals_by_currency &&
+                    Object.keys(
+                      estimate.subtotals
+                        .procedures_non_nabh_reference_totals_by_currency,
+                    ).length > 1
+                      ? Object.entries(
+                          estimate.subtotals
+                            .procedures_non_nabh_reference_totals_by_currency,
+                        )
+                          .map(([c, v]) => formatMoney(v, c))
+                          .join(' · ')
+                      : formatMoney(
+                          estimate.subtotals.procedures_non_nabh_reference_total,
+                          estimate.currency ?? 'INR',
+                        )}
                   </strong>
                 </div>
                 <div className="bg-white/10 border border-white/20 rounded-lg p-3">
@@ -428,9 +471,22 @@ export const EstimatorPage: React.FC = () => {
                     CGHS NABH
                   </span>
                   <strong className="text-lg">
-                    {formatMoney(
-                      estimate.subtotals.procedures_nabh_reference_total,
-                    )}
+                    {estimate.subtotals
+                      .procedures_nabh_reference_totals_by_currency &&
+                    Object.keys(
+                      estimate.subtotals
+                        .procedures_nabh_reference_totals_by_currency,
+                    ).length > 1
+                      ? Object.entries(
+                          estimate.subtotals
+                            .procedures_nabh_reference_totals_by_currency,
+                        )
+                          .map(([c, v]) => formatMoney(v, c))
+                          .join(' · ')
+                      : formatMoney(
+                          estimate.subtotals.procedures_nabh_reference_total,
+                          estimate.currency ?? 'INR',
+                        )}
                   </strong>
                 </div>
               </div>

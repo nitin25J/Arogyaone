@@ -89,6 +89,12 @@ class Settings(BaseSettings):
         default=None,
         description="Optional path override for Arogyaone dataset ZIP archive",
     )
+    workspace_token_ttl_days: int = Field(
+        default=90,
+        ge=1,
+        le=365,
+        description="Expiration window in days for anonymous workspace ownership tokens",
+    )
     clinical_governance_enabled: bool = Field(
         default=False,
         description="Server-side gate keeping clinical management mutations disabled until verified auth is configured",
@@ -283,6 +289,10 @@ class Settings(BaseSettings):
         if not raw:
             raise RuntimeError("DATABASE_URL is empty.")
         url_obj = make_url(raw)
+        if url_obj.drivername in {"sqlite", "sqlite+pysqlite"}:
+            if self.environment == "production":
+                raise ValueError("SQLite DATABASE_URL is not permitted in production.")
+            return url_obj.render_as_string(hide_password=False)
         if url_obj.drivername in {"postgres", "postgresql", "postgresql+psycopg2"}:
             url_obj = url_obj.set(drivername="postgresql+psycopg")
         elif url_obj.drivername != "postgresql+psycopg":
