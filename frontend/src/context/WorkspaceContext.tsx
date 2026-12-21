@@ -20,6 +20,8 @@ export interface GuestProfile {
   budget: string;
   budgetType: string;
   priorities: string[];
+  needs?: string[];
+  state?: string;
 }
 
 export interface PlannedExpense {
@@ -83,6 +85,11 @@ interface WorkspaceContextValue {
   profile: GuestProfile;
   saveProfile: (next: GuestProfile) => void;
 
+  onboardingDone: boolean;
+  humanVerified: boolean;
+  setHumanVerified: (verified: boolean) => void;
+  completeOnboarding: () => void;
+
   expenses: PlannedExpense[];
   addExpense: (expense: Omit<PlannedExpense, 'id'>) => void;
   removeExpense: (id: string) => void;
@@ -101,9 +108,11 @@ interface WorkspaceContextValue {
 }
 
 const DEFAULT_PROFILE: GuestProfile = {
+  state: 'Madhya Pradesh',
   district: 'Bhopal',
   budget: '₹3,000 – ₹5,000',
   budgetType: 'One service',
+  needs: ['doctor', 'diagnostics'],
   priorities: ['cost', 'clarity'],
 };
 
@@ -144,6 +153,12 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
   );
   const [profile, setProfile] = useState<GuestProfile>(() =>
     readSession('arogyaone_profile', DEFAULT_PROFILE),
+  );
+  const [onboardingDone, setOnboardingDone] = useState<boolean>(() =>
+    readSession('arogyaone_onboarding_done', false),
+  );
+  const [humanVerified, setHumanVerifiedState] = useState<boolean>(() =>
+    readSession('arogyaone_human_verified', false),
   );
   const [expenses, setExpenses] = useState<PlannedExpense[]>(() =>
     readSession('arogyaone_expenses', []),
@@ -309,6 +324,16 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
     [toast],
   );
 
+  const setHumanVerified = useCallback((verified: boolean) => {
+    setHumanVerifiedState(verified);
+    writeSession('arogyaone_human_verified', verified);
+  }, []);
+
+  const completeOnboarding = useCallback(() => {
+    setOnboardingDone(true);
+    writeSession('arogyaone_onboarding_done', true);
+  }, []);
+
   const addExpense = useCallback(
     (expense: Omit<PlannedExpense, 'id'>) => {
       const item: PlannedExpense = {
@@ -386,6 +411,10 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
       clearCart,
       profile,
       saveProfile,
+      onboardingDone,
+      humanVerified,
+      setHumanVerified,
+      completeOnboarding,
       expenses,
       addExpense,
       removeExpense,
@@ -418,6 +447,10 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({
       clearCart,
       profile,
       saveProfile,
+      onboardingDone,
+      humanVerified,
+      setHumanVerified,
+      completeOnboarding,
       expenses,
       addExpense,
       removeExpense,

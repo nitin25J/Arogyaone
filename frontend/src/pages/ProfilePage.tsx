@@ -15,9 +15,10 @@ const BUDGET_OPTIONS = [
 ];
 
 const PRIORITY_OPTIONS = [
-  { id: 'cost', label: 'Cost transparency' },
-  { id: 'clarity', label: 'Clear reference rates' },
+  { id: 'cost', label: 'Keep costs low' },
+  { id: 'clarity', label: 'Clear price information' },
   { id: 'public', label: 'Public facilities' },
+  { id: 'nearby', label: 'Stay nearby' },
   { id: 'empanelment', label: 'PMJAY / CGHS empanelment' },
 ];
 
