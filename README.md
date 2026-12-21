@@ -1071,3 +1071,281 @@ The Arogyaone database follows these principles:
 - **Domain Separation:** Healthcare records and clinical governance infrastructure remain logically separated.
 - **Controlled Clinical Approval:** Unverified information cannot become an approved production recommendation.
 - **Scalable Schema Evolution:** Alembic supports controlled changes as the platform develops.
+
+
+
+## 07. AI Assistant Architecture
+
+Arogyaone integrates Google's Gemini models through the official Google Gen AI SDK to provide natural-language interaction with its healthcare information platform.
+
+The AI assistant follows a database-grounded retrieval architecture in which the language model interacts with healthcare information through a controlled set of backend retrieval tools rather than accessing the database directly.
+
+The architecture combines model orchestration, validated function calling, existing healthcare service modules, PostgreSQL retrieval and structured response generation.
+
+### 7.1 AI Assistant Architecture Diagram
+
+```mermaid id="a7f3c2"
+flowchart TB
+
+    USER(["USER"])
+
+    subgraph API["ASSISTANT API LAYER"]
+        direction TB
+        CHAT["POST /api/v1/assistant/chat"]
+        VALIDATE["Request Validation<br/>Input Limits • Safety Boundaries"]
+        RESPONSE["Response Validation<br/>Structured JSON Response"]
+        CHAT --> VALIDATE
+    end
+
+    USER --> CHAT
+
+    subgraph ORCHESTRATION["AI ORCHESTRATION LAYER"]
+        direction TB
+
+        ASSIST["Assistant Service<br/>Request Context • Tool Rounds"]
+
+        MODEL_SELECTOR["Gemini Provider Adapter<br/>Model Selection & Error Handling"]
+
+        GUARD["Tool Validation<br/>Allowlist • Argument Validation"]
+
+        ASSIST --> MODEL_SELECTOR
+        ASSIST --> GUARD
+    end
+
+    VALIDATE --> ASSIST
+
+    subgraph MODELS["GOOGLE GEMINI MODEL LAYER"]
+        direction LR
+
+        PRIMARY["GEMINI HELIUM<br/>Primary Model"]
+
+        FALLBACK["GEMINI 3.5 FLASH-LITE<br/>Fallback Model"]
+
+        PRIMARY -.->|"Confirmed model-specific<br/>quota exhaustion"| FALLBACK
+    end
+
+    MODEL_SELECTOR --> PRIMARY
+    MODEL_SELECTOR -.->|"Eligible fallback attempt"| FALLBACK
+
+    PRIMARY -->|"Final response / Tool call"| ASSIST
+    FALLBACK -->|"Final response / Tool call"| ASSIST
+
+    ASSIST -->|"Validated tool request"| GUARD
+
+    subgraph TOOLS["NINE READ-ONLY RETRIEVAL TOOLS"]
+        direction TB
+
+        subgraph SEARCH_TOOLS["DISCOVERY & SEARCH"]
+            direction LR
+            T1["search_facilities"]
+            T2["search_professionals"]
+            T3["search_services"]
+            T4["search_diagnostic_prices"]
+            T5["search_procedure_prices"]
+            T6["search_medicines"]
+        end
+
+        subgraph COST_TOOLS["COST & COMPARISON"]
+            direction LR
+            T7["estimate_reference_cost"]
+            T8["compare_facilities"]
+        end
+
+        T9["get_source_information"]
+    end
+
+    GUARD --> T1
+    GUARD --> T2
+    GUARD --> T3
+    GUARD --> T4
+    GUARD --> T5
+    GUARD --> T6
+    GUARD --> T7
+    GUARD --> T8
+    GUARD --> T9
+
+    subgraph SERVICES["EXISTING BACKEND SERVICE LAYER"]
+        direction LR
+
+        S1["Healthcare<br/>Search Services"]
+        S2["Pricing<br/>Services"]
+        S3["Cost & Comparison<br/>Services"]
+        S4["Source & Provenance<br/>Services"]
+    end
+
+    T1 --> S1
+    T2 --> S1
+    T3 --> S1
+    T4 --> S2
+    T5 --> S2
+    T6 --> S2
+    T7 --> S3
+    T8 --> S3
+    T9 --> S4
+
+    subgraph DATABASE["DATABASE LAYER"]
+        direction TB
+        ORM["SQLAlchemy 2.x<br/>psycopg v3"]
+        DB[("SUPABASE<br/>POSTGRESQL 17")]
+
+        ORM --> DB
+    end
+
+    S1 --> ORM
+    S2 --> ORM
+    S3 --> ORM
+    S4 --> ORM
+
+    DB -->|"Retrieved records"| SERVICES
+    SERVICES -->|"Validated tool results"| GUARD
+    GUARD -->|"Tool results"| ASSIST
+
+    ASSIST -->|"Final assistant response"| RESPONSE
+    RESPONSE -->|"HTTP JSON Response"| USER
+
+    classDef user fill:#0B1735,stroke:#60A5FA,color:#EAF4FF,stroke-width:2px;
+    classDef api fill:#12345B,stroke:#55A9F5,color:#F0F7FF,stroke-width:1.8px;
+    classDef orchestration fill:#153D54,stroke:#36B8B0,color:#E5FFFC,stroke-width:1.7px;
+    classDef models fill:#263954,stroke:#8DB7E8,color:#F1F6FF,stroke-width:1.8px;
+    classDef tools fill:#17466B,stroke:#46B6DE,color:#F3FAFF,stroke-width:1.5px;
+    classDef services fill:#13504E,stroke:#38C6B5,color:#E8FFFB,stroke-width:1.6px;
+    classDef database fill:#103C57,stroke:#43C8C0,color:#E8FFFC,stroke-width:2px;
+
+    class USER user;
+    class CHAT,VALIDATE,RESPONSE api;
+    class ASSIST,MODEL_SELECTOR,GUARD orchestration;
+    class PRIMARY,FALLBACK models;
+    class T1,T2,T3,T4,T5,T6,T7,T8,T9 tools;
+    class S1,S2,S3,S4 services;
+    class ORM,DB database;
+```
+
+### 7.2 AI Technology Stack
+
+| Technology | Responsibility |
+|---|---|
+| **Google Gemini** | Natural-language understanding and response generation |
+| **Gemini Helium** | Primary AI model |
+| **Gemini 3.5 Flash-Lite** | Secondary fallback model |
+| **Google Gen AI SDK** | Provider communication and function calling |
+| **FastAPI** | Assistant REST API |
+| **Pydantic v2** | Input and output validation |
+| **SQLAlchemy 2.x** | Controlled database retrieval |
+| **Supabase PostgreSQL** | Source of healthcare information |
+
+### 7.3 Primary and Fallback Model Strategy
+
+Arogyaone uses a two-model configuration to improve AI availability when a particular model reaches its quota.
+
+| Model | Role | Model Identifier |
+|---|---|---|
+| **Gemini Helium** | Primary model | `gemini-helium` |
+| **Gemini 3.5 Flash-Lite** | Fallback model | `gemini-3.5-flash-lite` |
+
+**Primary Model Execution**
+
+- Incoming assistant requests are initially processed using Gemini Helium.
+- Successful responses continue through the normal validation and response pipeline.
+- The fallback model is not invoked unnecessarily.
+
+**Automatic Model Fallback**
+
+- The backend identifies a confirmed model-specific quota-exhaustion error.
+- It attempts the fallback model once for the unresolved generation operation.
+- Existing request context and completed tool results are preserved.
+- The fallback response undergoes the same validation requirements.
+- The primary model configuration is not permanently replaced.
+
+**Failure Handling**
+
+- Invalid credentials do not trigger fallback.
+- Unsupported requests do not trigger fallback.
+- Unrelated provider errors do not silently switch models.
+- If both models are unavailable, the API returns a standardized provider error instead of fabricating an answer.
+
+Both models use the same backend-configured API credential.
+
+### 7.4 Nine Read-Only Retrieval Tools
+
+The AI assistant operates through nine allow-listed retrieval tools.
+
+These tools connect natural-language requests to existing Arogyaone backend services.
+
+| No. | Tool | Function |
+|---:|---|---|
+| 01 | `search_facilities` | Search healthcare facilities using available verified attributes. |
+| 02 | `search_professionals` | Retrieve registered healthcare professional information. |
+| 03 | `search_services` | Search the available medical service catalogue. |
+| 04 | `search_diagnostic_prices` | Retrieve diagnostic reference-price information. |
+| 05 | `search_procedure_prices` | Retrieve CGHS Bhopal procedure tariffs. |
+| 06 | `search_medicines` | Search medicine records and source-listed MRPs. |
+| 07 | `estimate_reference_cost` | Generate itemized reference-cost estimates. |
+| 08 | `compare_facilities` | Compare available verified facility attributes. |
+| 09 | `get_source_information` | Retrieve source metadata and pricing provenance. |
+
+### 7.5 Retrieval and Response Generation Workflow
+
+The assistant follows a controlled function-calling workflow.
+
+1. **User Request:** The user submits a natural-language question through the assistant interface.
+2. **Request Processing:** FastAPI validates the incoming request and passes it to the assistant service.
+3. **Model Selection:** The Gemini provider adapter selects the primary model or performs an eligible fallback attempt.
+4. **Tool Selection:** Gemini can request one or more of the approved retrieval operations.
+5. **Tool Validation:** The backend validates the requested tool name and arguments against the allowlist and Pydantic schemas.
+6. **Database Retrieval:** Existing backend service functions execute controlled, parameterized PostgreSQL queries.
+7. **Tool Response:** Retrieved records are returned to the assistant orchestrator with their source and pricing information.
+8. **Response Generation:** Gemini processes the retrieved information and generates a natural-language answer.
+9. **Response Validation:** The backend validates the final response before returning it to the frontend.
+
+The model does not receive unrestricted SQL access and cannot execute database-write operations through its retrieval tools.
+
+### 7.6 Data Grounding and Source Provenance
+
+The AI assistant is designed to answer questions using actual Arogyaone database records rather than fabricated healthcare information.
+
+Key requirements include:
+
+- Healthcare facts are grounded in retrieved PostgreSQL records.
+- Source identifiers and pricing classifications are preserved.
+- Missing diagnostic prices remain unavailable.
+- Zero-MRP medicine records are not interpreted as free medicines.
+- CGHS procedure tariffs are identified as reference rates rather than hospital quotations.
+- Unverified hospital affiliations and service availability are not inferred.
+- Unsupported information is communicated as unavailable.
+
+### 7.7 Clinical Safety Boundaries
+
+The AI assistant operates within the approved scope of Arogyaone's healthcare discovery and information functionality.
+
+It does not provide:
+
+- Disease diagnoses.
+- Clinical treatment recommendations.
+- Medication prescriptions or dosage instructions.
+- Unverified symptom-to-specialty recommendations.
+- Emergency severity classifications.
+- Unverified emergency response instructions.
+
+The Phase 7 clinical navigation infrastructure remains fail-closed until the required clinical evidence, source permissions and qualified approvals are available.
+
+### 7.8 Stateless Assistant and Privacy
+
+The assistant API is designed to operate without persistent conversation storage.
+
+- Conversation history is not stored in PostgreSQL by default.
+- Raw symptom descriptions are not intentionally persisted or logged.
+- Gemini credentials remain on the backend.
+- Retrieval tools are restricted to approved read-only operations.
+- Sensitive provider and database credentials are excluded from API responses and operational logs.
+
+The backend does not implement login or JWT authentication as part of the current assistant architecture.
+
+### 7.9 AI Architecture Principles
+
+- **Database Grounding:** Responses rely on actual backend retrieval rather than fabricated knowledge.
+- **Controlled Tool Access:** The model operates through validated, allow-listed backend operations.
+- **Model Resilience:** An eligible primary-model quota exhaustion can trigger a single fallback attempt.
+- **Context Preservation:** Completed retrieval results are preserved during model fallback.
+- **Data Provenance:** Retrieved healthcare information retains its original source context.
+- **Error Transparency:** Provider failures are reported rather than hidden through simulated responses.
+- **Clinical Safety:** Unapproved clinical functionality remains disabled.
