@@ -141,3 +141,226 @@ flowchart TB
     class ORM,DB database;
     class DATASET,VALIDATION ingestion;
 ```
+
+
+# 04. Frontend Architecture
+
+The Arogyaone frontend is built using **React 19, TypeScript and Vite**. It follows a component-based architecture with centralized navigation, shared application state, reusable UI components and a structured API communication layer.
+
+The frontend acts as the presentation layer of Arogyaone, allowing users to access healthcare discovery, facility comparison, reference-cost estimation and AI-assisted information through a unified interface.
+
+## 4.1 Frontend Architecture Diagram
+
+```mermaid
+flowchart TB
+
+    USER(["USER / BROWSER"])
+
+    subgraph FRONTEND["FRONTEND APPLICATION — REACT + VITE"]
+        direction TB
+
+        ENTRY["Application Entry Point<br/>main.tsx"]
+
+        APP["App.tsx<br/>BrowserRouter + Route Management"]
+
+        SHELL["Application Shell<br/>Sidebar • Topbar • Mobile Navigation"]
+
+        subgraph PAGES["APPLICATION PAGES"]
+            direction LR
+
+            DASH["Dashboard"]
+            FIND["Healthcare<br/>Discovery"]
+            COMPARE["Facility<br/>Comparison"]
+            EST["Cost<br/>Estimator"]
+            ASSIST["AI Assistant"]
+            OTHER["Budget • Plans<br/>Reports • Profile"]
+        end
+
+        subgraph SHARED["SHARED FRONTEND MODULES"]
+            direction LR
+            CONTEXT["WorkspaceContext<br/>Shared Application State"]
+            COMPONENTS["Reusable UI<br/>Components"]
+            TYPES["TypeScript API<br/>Types"]
+        end
+
+        API["Centralized API Client<br/>services/api.ts"]
+
+        ENTRY --> APP
+        APP --> SHELL
+        SHELL --> PAGES
+
+        PAGES --> CONTEXT
+        PAGES --> COMPONENTS
+        PAGES --> API
+        API <--> TYPES
+    end
+
+    USER --> ENTRY
+
+    subgraph BROWSER["BROWSER STORAGE"]
+        direction LR
+        SESSION[("sessionStorage")]
+        MEMORY["In-Memory State"]
+    end
+
+    CONTEXT <-->|Session-scoped state| SESSION
+    CONTEXT <-->|Transient interface state| MEMORY
+
+    subgraph BACKEND["BACKEND APPLICATION"]
+        FASTAPI["Arogyaone REST API<br/>FastAPI"]
+    end
+
+    API <-->|HTTPS / JSON| FASTAPI
+
+    classDef user fill:#0B1735,stroke:#60A5FA,color:#EAF4FF,stroke-width:2px;
+    classDef frontend fill:#12345B,stroke:#55A9F5,color:#F0F7FF,stroke-width:1.8px;
+    classDef page fill:#17466B,stroke:#46B6DE,color:#F3FAFF,stroke-width:1.5px;
+    classDef shared fill:#13504E,stroke:#38C6B5,color:#E8FFFB,stroke-width:1.5px;
+    classDef session fill:#263954,stroke:#8DB7E8,color:#F1F6FF,stroke-width:1.5px;
+    classDef backend fill:#142E59,stroke:#5797EA,color:#F0F5FF,stroke-width:2px;
+
+    class USER user;
+    class ENTRY,APP,SHELL,API frontend;
+    class DASH,FIND,COMPARE,EST,ASSIST,OTHER page;
+    class CONTEXT,COMPONENTS,TYPES shared;
+    class SESSION,MEMORY session;
+    class FASTAPI backend;
+```
+
+## 4.2 Frontend Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| **React 19** | Component-based user interface development |
+| **TypeScript 5.8** | Static typing and application-level type safety |
+| **Vite** | Development server and frontend build tooling |
+| **React Router 7** | Client-side navigation and route management |
+| **Tailwind CSS 4** | Utility-first styling |
+| **Lucide React** | Interface icons |
+| **Fetch API** | HTTP communication with backend services |
+| **Browser sessionStorage** | Session-scoped application preferences and selections |
+
+## 4.3 Application Pages and Modules
+
+The frontend currently defines nine primary application routes.
+
+| Route | Module | Responsibility |
+|---|---|---|
+| `/` | Dashboard | Healthcare platform overview and source information |
+| `/find` | Healthcare Discovery | Search facilities, professionals, diagnostics, procedures and medicines |
+| `/compare` | Facility Comparison | Compare selected healthcare facilities |
+| `/estimator` | Cost Estimator | Generate itemized reference-cost estimates |
+| `/budget` | Budget Planner | Organize user-entered expected expenses |
+| `/plans` | Care Plans | Maintain a browser-session checklist |
+| `/reports` | Medical Reports | Local document-selection preview |
+| `/assistant` | AI Assistant | Interact with the database-grounded AI assistant |
+| `/profile` | Preferences & Privacy | Manage browser-session preferences |
+
+## 4.4 Frontend-to-Backend Communication
+
+A centralized API client handles communication between the React application and FastAPI backend.
+
+**Implementation:**
+
+`frontend/src/services/api.ts`
+
+Its responsibilities include:
+
+- Centralized backend base URL configuration through `VITE_API_BASE_URL`.
+- HTTP request execution using the Fetch API.
+- Query parameter construction and serialization.
+- Request and response handling.
+- Standardized API error parsing.
+- Request ID and retry information extraction.
+
+API contracts and TypeScript definitions are maintained in:
+
+`frontend/src/types/api.ts`
+
+**Communication Flow:**
+
+```text
+React Page
+    |
+    v
+Centralized API Client
+    |
+    v
+FastAPI REST Endpoint
+    |
+    v
+Service Layer
+    |
+    v
+JSON Response
+    |
+    v
+React UI Update
+```
+
+## 4.5 Shared State Management
+
+A centralized React Context provider manages shared frontend application state.
+
+**Implementation:**
+
+`frontend/src/context/WorkspaceContext.tsx`
+
+Responsibilities include:
+
+- Backend health and metadata.
+- Facility comparison selections.
+- Cost estimator cart items.
+- Guest profile preferences.
+- Planned expenses.
+- Care plan items.
+- Assistant chat history.
+- Toast notifications.
+
+The application uses browser `sessionStorage` for selected session-scoped workspace information, while transient interface state remains in React memory.
+
+## 4.6 Reusable UI Architecture
+
+The frontend separates layout components from reusable interface components.
+
+**Layout Components**
+
+- `AppShell`
+- `Sidebar`
+- `Topbar`
+- `MobileNav`
+
+**Reusable UI Components**
+
+- `Badge`
+- `EmptyState`
+- `ErrorBanner`
+- `Modal`
+- `PageHeader`
+- `Pagination`
+- `Skeleton`
+- `ToastContainer`
+
+This component structure promotes consistency, maintainability and reuse across application pages.
+
+## 4.7 Frontend Data Handling
+
+The current implementation distinguishes between live backend functionality and browser-only workspace features.
+
+| Functionality | Data Handling |
+|---|---|
+| Healthcare Discovery | Live FastAPI and PostgreSQL |
+| Facility Comparison | Live FastAPI and PostgreSQL |
+| Reference-Cost Estimation | Live FastAPI and PostgreSQL |
+| AI Assistant | FastAPI, Gemini and database-grounded retrieval |
+| Dashboard Metadata | Live backend APIs |
+| Budget Planner | Browser session state |
+| Care Plans | Browser session state |
+| Profile Preferences | Browser session state |
+| Medical Reports | Local document-selection preview |
+
+The medical reports module currently provides a local file-selection preview; it does not perform document uploads, storage or OCR processing.
+
+Budget, care-plan and profile information currently uses browser-side state rather than persistent server-side user accounts.
+
+The frontend and backend are designed to communicate through documented REST API contracts, allowing the frontend interface to evolve independently of backend business logic.
