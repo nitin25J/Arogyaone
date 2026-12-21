@@ -2,6 +2,8 @@
 
 ### Explore healthcare. Understand reference costs. Make informed choices.
 
+**Live Application:** [Launch Arogyaone](https://arogyaone-spetsnaz.vercel.app/welcome)
+
 Arogyaone is a source-aware healthcare discovery and reference-cost transparency platform focused initially on Madhya Pradesh, India.
 
 It integrates healthcare facility information, professional registries, medical services, diagnostic prices, procedure tariffs and medicine reference prices into one unified platform.
