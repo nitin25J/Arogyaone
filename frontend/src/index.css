@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+  --color-arogya-blue: #1673b9;
+  --color-arogya-blue-dark: #0c5f9f;
+  --color-arogya-teal: #10a6a3;
+  --color-arogya-teal-bright: #27c9c1;
+  --color-arogya-ink: #17332d;
+  --color-arogya-text: #172b3a;
+  --color-arogya-muted: #75858c;
+  --color-arogya-line: #e1e9ec;
+  --color-arogya-paper: #f5f8fa;
+  --color-arogya-navy: #122b38;
+  --color-arogya-soft: #eaf5f8;
+}
+
+@layer base {
+  body {
+    margin: 0;
+    background-color: #f5f8fa;
+    color: #172b3a;
+    font-family: "Manrope", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 3px solid rgba(16, 166, 163, 0.33);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-in {
+  animation: fadeSlideIn 0.22s ease-out both;
+}
+
+.arogya-hero-bg {
+  background: linear-gradient(116deg, #142f31 0%, #1268a2 66%, #0a9898 100%);
+}
+
+.arogya-card-gradient {
+  background: linear-gradient(145deg, #143b44, #126e9c);
+}
+
+.arogya-budget-gradient {
+  background: linear-gradient(135deg, #153b42, #126b94);
+}
