@@ -503,3 +503,50 @@ The current healthcare dataset contains **5,254 records across 10 tables**.
 - Validate relational integrity before making records available to application services.
 
 **Data Principle:** Source traceability, structured normalization and accuracy-first healthcare information management.
+
+## 10. Security, Limitations & Deployment
+
+Arogyaone is designed around controlled data access, workspace isolation, source transparency and responsible healthcare information handling.
+
+### Security
+
+- **Workspace Authentication:** Anonymous workspace tokens are used to protect workspace-specific operations.
+- **Token Protection:** Workspace tokens are hashed before database storage and redacted from application logs.
+- **Input Validation:** Pydantic schemas validate incoming API requests.
+- **Rate Limiting:** Backend rate limiting helps control excessive API requests.
+- **Environment Security:** Database credentials and API keys are configured through environment variables.
+- **AI Restrictions:** The assistant uses approved read-only retrieval tools without arbitrary SQL or database write access.
+
+### Current Limitations
+
+- Healthcare reference prices are not guaranteed hospital charges or final patient bills.
+- Missing facility addresses, coordinates, affiliations and accreditation records are not fabricated.
+- Clinical diagnosis and symptom-based clinical routing are not enabled.
+- Medical Reports currently supports local file selection and preview only; backend upload, OCR and medical analysis are not implemented.
+- Anonymous workspace recovery depends on retaining the browser's workspace token.
+- The platform does not currently provide user accounts or JWT-based authentication.
+
+### Production Deployment
+
+Arogyaone uses a separate frontend and backend deployment architecture.
+
+| Component | Deployment Responsibility |
+|---|---|
+| React Frontend | Vercel or compatible static hosting |
+| FastAPI Backend | Render or compatible Python hosting |
+| Database | Supabase PostgreSQL |
+| AI Provider | Google Gemini API |
+
+### Deployment Requirements
+
+Before production release:
+
+1. Apply and verify the required Alembic database migrations.
+2. Rotate previously exposed database credentials and AI API keys.
+3. Configure production environment variables securely.
+4. Set `CORS_ORIGINS` to the approved frontend domain.
+5. Configure `VITE_API_BASE_URL` to the production backend URL.
+6. Verify database permissions, workspace isolation and API connectivity.
+7. Run backend tests and frontend production builds.
+
+**Deployment Principle:** Protect existing production data, verify database compatibility and validate application connectivity before releasing changes.
