@@ -364,3 +364,248 @@ The medical reports module currently provides a local file-selection preview; it
 Budget, care-plan and profile information currently uses browser-side state rather than persistent server-side user accounts.
 
 The frontend and backend are designed to communicate through documented REST API contracts, allowing the frontend interface to evolve independently of backend business logic.
+
+
+
+## 05. Backend Architecture
+
+Arogyaone uses a modular backend architecture built with **Python and FastAPI**. The backend separates API request handling, validation, business logic, database operations and AI orchestration into dedicated modules.
+
+This architecture promotes maintainability, controlled data access, reusable business logic and independent development of healthcare services.
+
+### 5.1 Backend Architecture Diagram
+
+```mermaid
+flowchart TB
+
+    CLIENT(["FRONTEND / API CLIENT"])
+
+    subgraph APP["APPLICATION ENTRY LAYER"]
+        direction TB
+        MAIN["main.py<br/>FastAPI Application"]
+        CORE["Core Infrastructure<br/>Configuration • Logging<br/>Middleware • Exception Handling"]
+        ROUTER["Versioned API Router<br/>/api/v1/*"]
+
+        MAIN --> CORE --> ROUTER
+    end
+
+    CLIENT --> MAIN
+
+    subgraph API["API LAYER — ENDPOINT ROUTERS"]
+        direction TB
+
+        subgraph ROUTES["DOMAIN ENDPOINTS"]
+            direction LR
+            FAC["Facilities"]
+            PRO["Professionals"]
+            PRICE["Healthcare Pricing"]
+            SEARCH["Search & Suggestions"]
+            COST["Cost & Comparison"]
+            AI["AI Assistant"]
+            NAV["Clinical Navigation"]
+        end
+    end
+
+    ROUTER --> ROUTES
+
+    subgraph SCHEMA["VALIDATION LAYER — PYDANTIC"]
+        direction LR
+        REQUEST["Request Schemas"]
+        RESPONSE["Response Schemas"]
+    end
+
+    ROUTES --> REQUEST
+
+    subgraph SERVICE["BUSINESS LOGIC LAYER"]
+        direction TB
+
+        subgraph DOMAIN["HEALTHCARE SERVICES"]
+            direction LR
+            S1["Facility &<br/>Professional Services"]
+            S2["Service &<br/>Pricing Services"]
+            S3["Search Engine<br/>& Suggestions"]
+            S4["Cost Estimation<br/>& Comparison"]
+            S5["Source &<br/>Provenance"]
+        end
+
+        subgraph AI_LAYER["AI ORCHESTRATION"]
+            direction LR
+            ASSIST["Assistant Service"]
+            TOOLS["Read-Only<br/>Retrieval Dispatcher"]
+            PROVIDER["Gemini Provider<br/>Adapter"]
+        end
+
+        subgraph GOVERNANCE["CLINICAL GOVERNANCE"]
+            direction LR
+            NAVS["Navigation Service"]
+            GOV["Clinical Governance<br/>Service"]
+        end
+
+    end
+
+    REQUEST --> DOMAIN
+    REQUEST --> AI_LAYER
+
+    FAC --> S1
+    PRO --> S1
+    PRICE --> S2
+    SEARCH --> S3
+    COST --> S4
+    AI --> ASSIST
+    NAV --> NAVS
+
+    ASSIST --> TOOLS
+    ASSIST <--> PROVIDER
+
+    TOOLS --> S1
+    TOOLS --> S2
+    TOOLS --> S3
+    TOOLS --> S4
+    TOOLS --> S5
+
+    DOMAIN --> RESPONSE
+    AI_LAYER --> RESPONSE
+
+    subgraph DATABASE["DATABASE ACCESS LAYER"]
+        direction TB
+        DEP["Database Dependencies<br/>get_db()"]
+        SESSION["SQLAlchemy Session<br/>& Engine"]
+        DRIVER["psycopg v3"]
+        DB[("SUPABASE<br/>POSTGRESQL 17")]
+
+        DEP --> SESSION --> DRIVER --> DB
+    end
+
+    DOMAIN --> DEP
+    NAVS --> DEP
+    GOV --> DEP
+
+    subgraph EXTERNAL_AI["GOOGLE GEMINI PROVIDERS"]
+        direction LR
+        HELIUM["Gemini Helium<br/>Primary"]
+        FLASH["Gemini 3.5 Flash-Lite<br/>Fallback"]
+        HELIUM -.->|"Eligible model-specific<br/>quota exhaustion"| FLASH
+    end
+
+    PROVIDER <-->|Generation & Tool Calls| HELIUM
+    PROVIDER <-->|Fallback Requests| FLASH
+
+    classDef client fill:#0B1735,stroke:#60A5FA,color:#EAF4FF,stroke-width:2px;
+    classDef app fill:#142E59,stroke:#5797EA,color:#F0F5FF,stroke-width:2px;
+    classDef core fill:#1A3F70,stroke:#62A5F5,color:#F2F7FF,stroke-width:1.5px;
+    classDef api fill:#17466B,stroke:#46B6DE,color:#F3FAFF,stroke-width:1.5px;
+    classDef schema fill:#29394D,stroke:#8DB7E8,color:#EDF5FF,stroke-width:1.5px;
+    classDef service fill:#153D54,stroke:#36B8B0,color:#E5FFFC,stroke-width:1.5px;
+    classDef ai fill:#263954,stroke:#8DB7E8,color:#F1F6FF,stroke-width:1.8px;
+    classDef clinical fill:#29394D,stroke:#8799AB,color:#E8EEF5,stroke-dasharray:5 4;
+    classDef database fill:#103C57,stroke:#43C8C0,color:#E8FFFC,stroke-width:2px;
+
+    class CLIENT client;
+    class MAIN,ROUTER app;
+    class CORE core;
+    class FAC,PRO,PRICE,SEARCH,COST,AI,NAV api;
+    class REQUEST,RESPONSE schema;
+    class S1,S2,S3,S4,S5 service;
+    class ASSIST,TOOLS,PROVIDER,HELIUM,FLASH ai;
+    class NAVS,GOV clinical;
+    class DEP,SESSION,DRIVER,DB database;
+```
+
+### 5.2 Backend Technology Stack
+
+| Technology | Responsibility |
+|---|---|
+| **Python 3.13** | Backend programming language |
+| **FastAPI** | REST API development and request processing |
+| **Pydantic v2** | Request validation and response serialization |
+| **SQLAlchemy 2.x** | ORM and database session management |
+| **psycopg v3** | PostgreSQL connectivity |
+| **Supabase PostgreSQL** | Central relational database |
+| **Alembic** | Database schema migrations |
+| **Google Gen AI SDK** | Gemini integration and function calling |
+| **Pytest** | Automated testing |
+
+### 5.3 Application Core
+
+**Location:** `backend/app/`
+
+The application entry point is `main.py`, which initializes the FastAPI application and registers the required routers and middleware.
+
+Core infrastructure is organized under `app/core/`.
+
+| Module | Responsibility |
+|---|---|
+| `config.py` | Centralized environment-based configuration |
+| `exceptions.py` | Standardized API exception handling |
+| `logging.py` | Structured logging and request identification |
+| `rate_limit.py` | Request-rate limiting |
+
+The application uses middleware for CORS, request identification, logging and error handling.
+
+### 5.4 API Routing Layer
+
+**Location:** `backend/app/api/v1/`
+
+All versioned API endpoints are registered through a centralized router.
+
+The endpoint modules are organized by functionality:
+
+| Endpoint | Responsibility |
+|---|---|
+| `facilities.py` | Facility discovery, filtering and details |
+| `professionals.py` | Healthcare professional search |
+| `services.py` | Medical service catalogue |
+| `diagnostic_prices.py` | Diagnostic reference prices |
+| `procedure_prices.py` | CGHS procedure tariffs |
+| `medicines.py` | Medicine catalogue and MRP information |
+| `sources.py` | Source and provenance information |
+| `metadata.py` | Dynamic database summary |
+| `search.py` | Advanced search suggestions |
+| `cost_estimates.py` | Reference-cost estimation |
+| `comparisons.py` | Facility comparison |
+| `assistant.py` | AI assistant API |
+| `navigation.py` | Gated clinical navigation |
+
+Health endpoints are maintained separately within the API structure.
+
+### 5.5 Schema and Validation Layer
+
+**Location:** `backend/app/schemas/`
+
+Pydantic schemas define the data contracts between API requests, business services and API responses.
+
+Their responsibilities include:
+
+- Request field validation.
+- Data-type enforcement.
+- Input constraints.
+- Response serialization.
+- Pagination structures.
+- Nullable and unavailable-value handling.
+- Consistent API response formats.
+
+### 5.6 Business Logic — Service Layer
+
+**Location:** `backend/app/services/`
+
+The service layer contains the core healthcare operations independently of HTTP request handling.
+
+| Service Module | Responsibility |
+|---|---|
+| `facilities_service.py` | Facility queries and filtering |
+| `professionals_service.py` | Professional retrieval |
+| `services_service.py` | Medical service operations |
+| `diagnostic_prices_service.py` | Diagnostic pricing retrieval |
+| `procedure_prices_service.py` | Procedure tariff retrieval |
+| `medicines_service.py` | Medicine information and MRPs |
+| `search_engine.py` | Matching, similarity and relevance ranking |
+| `suggestions_service.py` | Database-backed search suggestions |
+| `cost_estimation_service.py` | Reference-cost calculations |
+| `comparison_service.py` | Facility comparison |
+| `sources_service.py` | Source metadata and provenance |
+| `metadata_service.py` | Dynamic database statistics |
+| `dataset_ingestion.py` | Dataset validation and ingestion |
+
+### 5.7 Database Access Layer
+
+**Location:** `
