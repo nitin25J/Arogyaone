@@ -527,24 +527,6 @@ The following official and institutional sources are referenced in the dataset d
 | RKMCHRC Department of Physiology | Departmental and laboratory reference information | [Department of Physiology](https://www.rkmchrc.in/physiology.php) |
 | RKMCHRC Department of Biochemistry | Clinical biochemistry and laboratory reference information | [Department of Biochemistry](https://www.rkmchrc.in/biochemistry.php) |
 
-### Dataset Composition
-
-The current Arogyaone dataset contains **5,254 records distributed across 10 structured CSV tables**.
-
-| Dataset Category | Records |
-|---|---:|
-| Sources | 5 |
-| Hospitals | 233 |
-| Facility Locations | 233 |
-| Healthcare Professionals | 156 |
-| Medical Services | 159 |
-| Diagnostic Prices | 159 |
-| Procedure Prices | 1,856 |
-| Medicine Prices | 2,453 |
-| Accreditations | 0 |
-| Doctor-Hospital Affiliations | 0 |
-| **Total** | **5,254** |
-
 ### Data Authenticity & Validation
 
 - **Real-World Sources:** Records are derived from actual healthcare registries, institutional references and published pricing datasets.
