@@ -508,6 +508,62 @@ The current healthcare dataset contains **5,254 records across 10 tables**.
 
 **Data Principle:** Source traceability, structured normalization and accuracy-first healthcare information management.
 
+## 09. Dataset Sources, Authenticity & Provenance
+
+Arogyaone is built on a structured healthcare dataset compiled from real-world institutional directories, official healthcare registries and published reference-price sources.
+
+The dataset is not a randomly generated or artificially fabricated collection. Source records are collected, normalized and structured into relational tables to support healthcare discovery, service exploration and reference-cost transparency.
+
+### Verified & Institutional Data Sources
+
+The following official and institutional sources are referenced in the dataset development process:
+
+| Source | Dataset Contribution | Official Reference |
+|---|---|---|
+| Pharmaceuticals & Medical Devices Bureau of India (PMBI) | Generic medicine product information and reference MRP data | [PMBI Product List](https://www.pmbi.co.in/ProductList.aspx) |
+| ABDM Healthcare Professionals Registry (HPR) | Healthcare professional registry information | [ABDM Healthcare Professionals Registry](https://nhpr.abdm.gov.in/nhpr/v4/search/healthcareProfessional/details) |
+| ABDM Health Facility Registry (HFR) | Healthcare facility registry information | [ABDM Health Facility Registry](https://nhpr.abdm.gov.in/nhpr/v4/search/facility) |
+| Ram Krishna Medical College Hospital & Research Centre | Institutional department directory and healthcare department references | [RKMCHRC Department Directory](https://www.rkmchrc.in/departments.php#rkmDepartmentDirectory) |
+| RKMCHRC Department of Physiology | Departmental and laboratory reference information | [Department of Physiology](https://www.rkmchrc.in/physiology.php) |
+| RKMCHRC Department of Biochemistry | Clinical biochemistry and laboratory reference information | [Department of Biochemistry](https://www.rkmchrc.in/biochemistry.php) |
+
+### Dataset Composition
+
+The current Arogyaone dataset contains **5,254 records distributed across 10 structured CSV tables**.
+
+| Dataset Category | Records |
+|---|---:|
+| Sources | 5 |
+| Hospitals | 233 |
+| Facility Locations | 233 |
+| Healthcare Professionals | 156 |
+| Medical Services | 159 |
+| Diagnostic Prices | 159 |
+| Procedure Prices | 1,856 |
+| Medicine Prices | 2,453 |
+| Accreditations | 0 |
+| Doctor-Hospital Affiliations | 0 |
+| **Total** | **5,254** |
+
+### Data Authenticity & Validation
+
+- **Real-World Sources:** Records are derived from actual healthcare registries, institutional references and published pricing datasets.
+- **Source Attribution:** Dataset records retain source identifiers to support provenance and traceability.
+- **Structured Normalization:** Original records are standardized into consistent relational database structures.
+- **No Fabricated Records:** Missing facility information, prices, professional affiliations and accreditation details are not artificially generated.
+- **Pricing Context:** Government reference tariffs and medicine MRPs are presented as reference values, not guaranteed hospital charges or live pharmacy quotations.
+- **Data Integrity:** Dataset relationships and source references are checked during ingestion and validation.
+
+### Important Data Considerations
+
+- The dataset represents a collected and processed snapshot, not a real-time synchronization of the linked registries.
+- Healthcare professional records are not automatically associated with hospitals without verified affiliation information.
+- Empty accreditation and doctor-hospital affiliation tables indicate that verified records were unavailable in the current dataset.
+- Reference prices may differ from actual charges depending on the healthcare provider, location and applicable pricing conditions.
+- Source websites and their records may change over time; future dataset updates will require renewed validation.
+
+**Data Principle:** Real-world source material, traceable records, transparent pricing context and zero tolerance for fabricated healthcare information.
+
 ## 10. Future Deployment Roadmap
 
 Arogyaone aims to evolve from its current deployment architecture into a scalable, reliable and production-ready healthcare navigation platform. Future deployments will focus on infrastructure expansion, automation, performance, availability and operational reliability.
