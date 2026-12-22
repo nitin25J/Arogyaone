@@ -576,3 +576,18 @@ Arogyaone aims to evolve from its current deployment architecture into a scalabl
 Build a scalable deployment ecosystem that can support a growing healthcare information network, maintain reliable access to healthcare data and accommodate future platform capabilities.
 
 **Deployment Principle:** Scalable infrastructure, automated releases, reliable services and continuous improvement.
+
+## 11. Team Contributions
+
+Arogyaone was developed through the collaborative efforts of four team members, with each contributing to a key area of the project.
+
+| Team Member | Contribution |
+|---|---|
+| **Nitin Sharma** | Backend Development |
+| **Ankit Nag** | UI/UX Design, Interface Design & Dataset Development |
+| **Prince Agrawal** | Frontend Development |
+| **Abhijay Singh Rathod** | Research & Analytics |
+
+**Team:** SPETSNAZ
+
+**Collaboration Principle:** Combining technical development, design, data management and research to build Arogyaone.
