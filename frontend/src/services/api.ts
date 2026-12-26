@@ -21,6 +21,7 @@ import type {
   ProcedurePriceItem,
   ProfessionalDetail,
   ProfessionalListItem,
+  ReportExtractionResponse,
   SearchSuggestionsResponse,
   SourceItem,
   SourceListResponse,
@@ -124,6 +125,9 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
 }
 
 export const api = {
+  getLiveness: () =>
+    apiFetch<{ status: string; service?: string }>('/health/live'),
+
   getHealth: () => apiFetch<HealthResponse>('/health'),
 
   getMetadataSummary: () => apiFetch<MetadataSummaryResponse>('/api/v1/meta/summary'),
@@ -269,4 +273,143 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+
+  extractMedicalReport: (
+    formData: FormData,
+    options?: {
+      signal?: AbortSignal;
+      workspaceToken?: string | null;
+      onUploadProgress?: (percent: number) => void;
+    },
+  ) =>
+    apiUpload<ReportExtractionResponse>('/api/v1/reports/extract', formData, options),
 };
+
+function parseApiErrorBody(
+  status: number,
+  body: unknown,
+  retryAfterHeader: string | null,
+  requestIdHeader: string | null,
+): ApiError {
+  const errObj =
+    body && typeof body === 'object' && 'error' in body
+      ? (body as {
+          error?: {
+            code?: string;
+            message?: string;
+            details?: unknown;
+            request_id?: string;
+          };
+        }).error
+      : undefined;
+  const retryAfter = retryAfterHeader ? Number(retryAfterHeader) : null;
+  return new ApiError(
+    status,
+    errObj?.code ?? `HTTP_${status}`,
+    errObj?.message ?? `Request failed with status ${status}`,
+    errObj?.details ?? null,
+    errObj?.request_id ?? requestIdHeader,
+    Number.isFinite(retryAfter) ? retryAfter : null,
+  );
+}
+
+export function apiUpload<T>(
+  path: string,
+  formData: FormData,
+  options?: {
+    signal?: AbortSignal;
+    workspaceToken?: string | null;
+    onUploadProgress?: (percent: number) => void;
+  },
+): Promise<T> {
+  const url = `${API_BASE_URL}${path}`;
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url);
+    xhr.timeout = 120_000;
+
+    if (options?.workspaceToken) {
+      xhr.setRequestHeader('X-Workspace-Token', options.workspaceToken);
+    }
+
+    const onAbort = () => {
+      xhr.abort();
+    };
+    if (options?.signal) {
+      if (options.signal.aborted) {
+        reject(new ApiError(0, 'REQUEST_CANCELLED', 'Report upload was cancelled.'));
+        return;
+      }
+      options.signal.addEventListener('abort', onAbort, { once: true });
+    }
+
+    const cleanup = () => {
+      if (options?.signal) {
+        options.signal.removeEventListener('abort', onAbort);
+      }
+    };
+
+    xhr.upload.onprogress = (evt) => {
+      if (evt.lengthComputable && evt.total > 0 && options?.onUploadProgress) {
+        const pct = Math.min(100, Math.round((evt.loaded / evt.total) * 100));
+        options.onUploadProgress(pct);
+      }
+    };
+
+    xhr.onerror = () => {
+      cleanup();
+      reject(
+        new ApiError(
+          0,
+          'NETWORK_ERROR',
+          `Unable to reach ArogyaOne API at ${API_BASE_URL}. Please ensure the backend server is running.`,
+        ),
+      );
+    };
+
+    xhr.ontimeout = () => {
+      cleanup();
+      reject(
+        new ApiError(
+          0,
+          'REQUEST_TIMEOUT',
+          'Report processing timed out. Scanned multi-page PDFs may take longer; please retry.',
+        ),
+      );
+    };
+
+    xhr.onabort = () => {
+      cleanup();
+      reject(new ApiError(0, 'REQUEST_CANCELLED', 'Report upload was cancelled.'));
+    };
+
+    xhr.onload = () => {
+      cleanup();
+      let parsed: unknown = null;
+      const contentType = xhr.getResponseHeader('content-type') ?? '';
+      if (contentType.includes('application/json') && xhr.responseText) {
+        try {
+          parsed = JSON.parse(xhr.responseText);
+        } catch {
+          parsed = null;
+        }
+      }
+
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(parsed as T);
+        return;
+      }
+
+      reject(
+        parseApiErrorBody(
+          xhr.status,
+          parsed,
+          xhr.getResponseHeader('Retry-After'),
+          xhr.getResponseHeader('X-Request-ID'),
+        ),
+      );
+    };
+
+    xhr.send(formData);
+  });
+}

@@ -1,0 +1,9 @@
+{
+  "dataset_name": "NidaanKosha-100k-V1.0",
+  "publisher": "Eka Care",
+  "license": "CC BY-SA 4.0",
+  "commit_sha": "75406a1ee04bae25ff2bfeaedde951aefa4b16bc",
+  "total_rows": 6844304,
+  "distinct_documents": 100000,
+  "shards": 2
+}

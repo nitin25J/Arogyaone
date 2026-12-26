@@ -1,0 +1,66 @@
+{
+  "batch_size": 50000,
+  "validation_duration_seconds": 52.105,
+  "throughput_rows_per_second": 131356.0,
+  "peak_rss_bytes": 902230016,
+  "peak_rss_mb": 860.43,
+  "schemas_compatible": true,
+  "schema": {
+    "document_id": "string",
+    "age": "int64",
+    "gender": "string",
+    "test_name": "string",
+    "display_ranges": "string",
+    "value": "string",
+    "unit": "string",
+    "specimen": "string",
+    "loinc": "string"
+  },
+  "total_metadata_rows": 6844304,
+  "total_scanned_rows": 6844304,
+  "metadata_matches_scan": true,
+  "shards": [
+    {
+      "shard": "0000.parquet",
+      "metadata_rows": 3422152,
+      "scanned_rows": 3422152,
+      "schema_match": true
+    },
+    {
+      "shard": "0001.parquet",
+      "metadata_rows": 3422152,
+      "scanned_rows": 3422152,
+      "schema_match": true
+    }
+  ],
+  "missing_counts": {
+    "display_ranges": 744325,
+    "specimen": 400726,
+    "loinc": 495826,
+    "unit": 1011831,
+    "test_name": 3
+  },
+  "quality_metrics": {
+    "invalid_ages": 0,
+    "numeric_values": 5778236,
+    "non_numeric_values": 1066040,
+    "malformed_numeric_values": 28,
+    "valid_loinc_rows": 6348144,
+    "invalid_loinc_rows": 334,
+    "duplicate_rows": 3311
+  },
+  "distinct_counts": {
+    "distinct_document_ids": 100000,
+    "distinct_test_names": 64321,
+    "distinct_loinc_values": 581,
+    "distinct_units": 8717,
+    "distinct_specimens": 12
+  },
+  "document_stats": {
+    "distinct_documents": 100000,
+    "min_readings_per_document": 20,
+    "max_readings_per_document": 209,
+    "avg_readings_per_document": 68.44,
+    "unusual_documents_count_le1_or_gt200": 1
+  }
+}

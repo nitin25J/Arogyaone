@@ -1,0 +1,14 @@
+{
+  "repository": "ekacare/NidaanKosha-100k-V1.0",
+  "commit_sha": "75406a1ee04bae25ff2bfeaedde951aefa4b16bc",
+  "files": {
+    "raw/0000.parquet": {
+      "size_bytes": 87839466,
+      "sha256": "a55637e03e5960aec43b092efc657f0b91a0e8c16703d7d8bb0349ccdcdc0276"
+    },
+    "raw/0001.parquet": {
+      "size_bytes": 87777017,
+      "sha256": "178bccdcbb56752d371273bd7b88aca9dd35d2291719e2c114ae9e24851a4168"
+    }
+  }
+}

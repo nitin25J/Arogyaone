@@ -87,3 +87,7 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# NidaanKosha raw Parquet shards & temporary download/processing caches
+MediPulse_Clinical_Engine/datasets/nidaankosha/processed/
+MediPulse_Clinical_Engine/datasets/nidaankosha/.hf_cache/

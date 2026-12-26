@@ -1,0 +1,11 @@
+{
+  "document_id": "string",
+  "age": "int64",
+  "gender": "string",
+  "test_name": "string",
+  "display_ranges": "string",
+  "value": "string",
+  "unit": "string",
+  "specimen": "string",
+  "loinc": "string"
+}
