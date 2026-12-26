@@ -31,11 +31,15 @@ export function formatDate(value: string | null | undefined): string {
   });
 }
 
-export function parseBudgetLimit(budgetLabel: string): number {
-  if (budgetLabel.includes('Under')) return 1000;
-  if (budgetLabel.includes('1,000')) return 3000;
-  if (budgetLabel.includes('3,000')) return 5000;
-  if (budgetLabel.includes('5,000')) return 10000;
-  if (budgetLabel.includes('10,000')) return 25000;
-  return 30000;
+export function formatDateTime(value: string | null | undefined): string {
+  if (!value) return 'Not saved yet';
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return value;
+  return parsed.toLocaleString('en-IN', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }

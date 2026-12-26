@@ -4,6 +4,8 @@ from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
     assistant,
+    budget,
+    care_plans,
     comparisons,
     cost_estimates,
     diagnostic_prices,
@@ -11,12 +13,14 @@ from app.api.v1.endpoints import (
     medicines,
     metadata,
     navigation,
+    preferences,
     procedure_prices,
     professionals,
     reports,
     search,
     services,
     sources,
+    workspaces,
 )
 
 
@@ -63,4 +67,24 @@ api_router.include_router(
     reports.router,
     prefix="/reports",
     tags=["Medical Reports"],
+)
+api_router.include_router(
+    workspaces.router,
+    prefix="/workspaces",
+    tags=["Workspaces"],
+)
+api_router.include_router(
+    preferences.router,
+    prefix="/preferences",
+    tags=["Preferences"],
+)
+api_router.include_router(
+    budget.router,
+    prefix="/budget",
+    tags=["Budget Planner"],
+)
+api_router.include_router(
+    care_plans.router,
+    prefix="/care-plans",
+    tags=["Care Plans"],
 )

@@ -15,16 +15,18 @@ _SECRET_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"(postgresql(?:\+\w+)?://[^:\s]+:)[^@\s]+(@)", re.IGNORECASE),
     re.compile(r"([?&](?:key|api_key|token)=)[^&\s]+", re.IGNORECASE),
     re.compile(r"(AIza[0-9A-Za-z\-_]{20,})"),
+    re.compile(r"(awt_[0-9A-Za-z\-_]{16,})"),
 )
 
 
 def redact_sensitive_text(value: str) -> str:
-    """Mask bearer JWTs, database passwords, and API keys before emitting logs."""
+    """Mask bearer JWTs, database passwords, API keys, and workspace tokens before emitting logs."""
     redacted = value
     redacted = _SECRET_PATTERNS[0].sub(r"\1[REDACTED_JWT]", redacted)
     redacted = _SECRET_PATTERNS[1].sub(r"\1[REDACTED]\2", redacted)
     redacted = _SECRET_PATTERNS[2].sub(r"\1[REDACTED]", redacted)
     redacted = _SECRET_PATTERNS[3].sub("[REDACTED_API_KEY]", redacted)
+    redacted = _SECRET_PATTERNS[4].sub("[REDACTED_WORKSPACE_TOKEN]", redacted)
     return redacted
 
 

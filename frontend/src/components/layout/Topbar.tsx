@@ -8,6 +8,8 @@ import { Badge } from '../ui/Badge';
 
 const ROUTE_LABELS: Record<string, string> = {
   '/': 'Overview',
+  '/dashboard': 'Overview',
+  '/welcome': 'Welcome',
   '/find': 'Find healthcare',
   '/compare': 'Compare providers',
   '/estimator': 'Cost estimator',
@@ -38,6 +40,7 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleSidebar }) => {
   const [suggestions, setSuggestions] = useState<SearchSuggestionItem[]>([]);
   const [openDropdown, setOpenDropdown] = useState(false);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+  const [suggestionsError, setSuggestionsError] = useState<string | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
 
   const pageTitle = ROUTE_LABELS[location.pathname] ?? 'Workspace';
@@ -60,20 +63,33 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleSidebar }) => {
       return;
     }
 
+    let cancelled = false;
     const timer = window.setTimeout(async () => {
       setLoadingSuggestions(true);
+      setSuggestionsError(null);
       try {
         const res = await api.getSearchSuggestions({ q: trimmed, limit: 8 });
-        setSuggestions(res.items);
-        setOpenDropdown(true);
+        if (!cancelled) {
+          setSuggestions(res.items);
+          setOpenDropdown(true);
+        }
       } catch {
-        setSuggestions([]);
+        if (!cancelled) {
+          setSuggestions([]);
+          setSuggestionsError('Quick suggestions unavailable right now.');
+          setOpenDropdown(true);
+        }
       } finally {
-        setLoadingSuggestions(false);
+        if (!cancelled) {
+          setLoadingSuggestions(false);
+        }
       }
     }, 240);
 
-    return () => window.clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [searchValue]);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -140,6 +156,10 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleSidebar }) => {
                 <div className="p-3 text-xs text-[#75858c]">
                   Searching directory…
                 </div>
+              ) : suggestionsError ? (
+                <div className="p-3 text-xs text-rose-700">
+                  {suggestionsError}
+                </div>
               ) : suggestions.length === 0 ? (
                 <div className="p-3 text-xs text-[#75858c]">
                   No quick matches. Press Enter to search all records.
@@ -186,7 +206,7 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleSidebar }) => {
               health?.database === 'connected' ? 'bg-[#18aa8a]' : 'bg-amber-400'
             }`}
           />
-          {health?.database === 'connected' ? 'Live API' : 'Guest session'}
+          {health?.database === 'connected' ? 'Live API' : 'API offline'}
         </span>
       </div>
     </header>

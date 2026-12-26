@@ -3,7 +3,7 @@
 from functools import lru_cache
 import logging
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
@@ -15,8 +15,24 @@ logger = logging.getLogger("arogyaone.db")
 
 
 def create_db_engine(settings: Settings) -> Engine:
-    """Create a synchronous SQLAlchemy 2.0 engine using psycopg v3."""
+    """Create a synchronous SQLAlchemy 2.0 engine (psycopg v3 for PG, pysqlite for local dev)."""
     database_url = settings.get_sqlalchemy_database_url()
+    if database_url.startswith("sqlite"):
+        engine = create_engine(
+            database_url,
+            connect_args={"check_same_thread": False},
+            pool_pre_ping=True,
+            echo=False,
+        )
+
+        @event.listens_for(engine, "connect")
+        def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:  # type: ignore[no-untyped-def]
+            cursor = dbapi_connection.cursor()
+            cursor.execute("PRAGMA foreign_keys=ON")
+            cursor.close()
+
+        return engine
+
     return create_engine(
         database_url,
         pool_size=settings.db_pool_size,

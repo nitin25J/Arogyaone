@@ -38,12 +38,21 @@ EXPECTED_CLINICAL_TABLES = {
     "facility_specialty_code_dictionary",
 }
 
-EXPECTED_TABLES = EXPECTED_DATASET_TABLES | EXPECTED_CLINICAL_TABLES
+EXPECTED_WORKSPACE_TABLES = {
+    "workspaces",
+    "workspace_preferences",
+    "budget_plans",
+    "planned_expenses",
+    "care_plans",
+}
+
+EXPECTED_TABLES = EXPECTED_DATASET_TABLES | EXPECTED_CLINICAL_TABLES | EXPECTED_WORKSPACE_TABLES
 
 
-def test_all_ten_tables_registered_on_metadata() -> None:
-    """Verify Base.metadata contains exactly the ten approved tables."""
+def test_all_tables_registered_on_metadata() -> None:
+    """Verify Base.metadata contains all dataset, clinical, and workspace tables."""
     assert set(Base.metadata.tables.keys()) == EXPECTED_TABLES
+    assert len(EXPECTED_TABLES) == 22
 
 
 def test_model_columns_match_actual_csv_headers() -> None:
@@ -72,16 +81,29 @@ def test_model_columns_match_actual_csv_headers() -> None:
     assert len(EXPECTED_CLINICAL_TABLES) == 7
 
 
-def test_foreign_keys_use_restrict_on_delete() -> None:
-    """Verify foreign keys enforce historical integrity via RESTRICT."""
-    fk_count = 0
+def test_foreign_keys_use_expected_on_delete_policies() -> None:
+    """Verify dataset/clinical FKs use RESTRICT and workspace FKs use CASCADE/SET NULL."""
+    healthcare_fk_count = 0
+    workspace_fk_count = 0
     for table in Base.metadata.tables.values():
         for fk in table.foreign_keys:
-            fk_count += 1
-            assert fk.ondelete == "RESTRICT", (
-                f"Expected RESTRICT on {table.name}.{fk.parent.name}, got {fk.ondelete}"
-            )
-    assert fk_count >= 13
+            if table.name in EXPECTED_WORKSPACE_TABLES:
+                workspace_fk_count += 1
+                if table.name == "planned_expenses" and fk.parent.name == "budget_id":
+                    assert fk.ondelete == "SET NULL", (
+                        f"Expected SET NULL on {table.name}.{fk.parent.name}, got {fk.ondelete}"
+                    )
+                else:
+                    assert fk.ondelete == "CASCADE", (
+                        f"Expected CASCADE on {table.name}.{fk.parent.name}, got {fk.ondelete}"
+                    )
+            else:
+                healthcare_fk_count += 1
+                assert fk.ondelete == "RESTRICT", (
+                    f"Expected RESTRICT on {table.name}.{fk.parent.name}, got {fk.ondelete}"
+                )
+    assert healthcare_fk_count >= 13
+    assert workspace_fk_count == 5
 
 
 def test_required_indexes_and_constraints_exist() -> None:
@@ -126,4 +148,4 @@ def test_alembic_single_head_revision_exists() -> None:
     alembic_cfg.set_main_option("script_location", str(BACKEND_DIR / "alembic"))
     script_dir = ScriptDirectory.from_config(alembic_cfg)
     heads = script_dir.get_heads()
-    assert heads == ["ce1c86df94c5"]
+    assert heads == ["e7b3c91a4d2f"]
