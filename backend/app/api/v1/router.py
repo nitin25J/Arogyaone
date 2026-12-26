@@ -16,6 +16,7 @@ from app.api.v1.endpoints import (
     preferences,
     procedure_prices,
     professionals,
+    reports,
     search,
     services,
     sources,
@@ -61,6 +62,11 @@ api_router.include_router(
     assistant.router,
     prefix="/assistant",
     tags=["AI Assistant"],
+)
+api_router.include_router(
+    reports.router,
+    prefix="/reports",
+    tags=["Medical Reports"],
 )
 api_router.include_router(
     workspaces.router,

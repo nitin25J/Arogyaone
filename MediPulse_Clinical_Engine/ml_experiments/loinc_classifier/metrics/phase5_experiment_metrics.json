@@ -1,0 +1,137 @@
+{
+  "random_seed": 42,
+  "experiment_1_document_grouped": {
+    "sampled_documents": 874,
+    "train_rows": 22337,
+    "val_rows": 4327,
+    "test_rows": 4651,
+    "num_classes": 163,
+    "results": [
+      {
+        "model": "Deterministic Baseline (Exact Lookup)",
+        "accuracy": 0.9699,
+        "top1_accuracy": 0.9699,
+        "top3_accuracy": 0.9699,
+        "macro_precision": 0.9812,
+        "macro_recall": 0.9249,
+        "macro_f1": 0.9482,
+        "weighted_f1": 0.9835,
+        "train_time_s": 0.004,
+        "infer_time_s": 0.001,
+        "peak_rss_mb": 293.92,
+        "model_size_kb": 0.0
+      },
+      {
+        "model": "TF-IDF + LogisticRegression",
+        "accuracy": 0.9899,
+        "top1_accuracy": 0.9899,
+        "top3_accuracy": 0.9987,
+        "macro_precision": 0.9317,
+        "macro_recall": 0.9205,
+        "macro_f1": 0.9235,
+        "weighted_f1": 0.9886,
+        "train_time_s": 2.585,
+        "infer_time_s": 0.3366,
+        "peak_rss_mb": 317.04,
+        "model_size_kb": 4114.3
+      },
+      {
+        "model": "TF-IDF + LinearSVC",
+        "accuracy": 0.9978,
+        "top1_accuracy": 0.9978,
+        "top3_accuracy": 0.9994,
+        "macro_precision": 0.9933,
+        "macro_recall": 0.9923,
+        "macro_f1": 0.9914,
+        "weighted_f1": 0.9979,
+        "train_time_s": 162.213,
+        "infer_time_s": 0.1086,
+        "peak_rss_mb": 270.79,
+        "model_size_kb": 5068.0
+      },
+      {
+        "model": "TF-IDF + ComplementNB",
+        "accuracy": 0.9641,
+        "top1_accuracy": 0.9641,
+        "top3_accuracy": 0.9942,
+        "macro_precision": 0.8539,
+        "macro_recall": 0.8274,
+        "macro_f1": 0.8276,
+        "weighted_f1": 0.9544,
+        "train_time_s": 0.505,
+        "infer_time_s": 0.1223,
+        "peak_rss_mb": 295.1,
+        "model_size_kb": 0.0
+      }
+    ],
+    "val_abstention_curve": [
+      {
+        "threshold": 0.5,
+        "coverage": 0.7451,
+        "abstention_rate": 0.2549,
+        "accepted_precision": 1.0
+      },
+      {
+        "threshold": 0.7,
+        "coverage": 0.239,
+        "abstention_rate": 0.761,
+        "accepted_precision": 1.0
+      },
+      {
+        "threshold": 0.85,
+        "coverage": 0.0,
+        "abstention_rate": 1.0,
+        "accepted_precision": 0.0
+      }
+    ]
+  },
+  "experiment_2_unseen_names": {
+    "train_distinct_names": 5441,
+    "test_unseen_names": 1130,
+    "num_classes": 224,
+    "results": [
+      {
+        "model": "Deterministic Baseline (Exact Lookup)",
+        "accuracy": 0.0,
+        "top1_accuracy": 0.0,
+        "top3_accuracy": 0.0,
+        "macro_precision": 0.0,
+        "macro_recall": 0.0,
+        "macro_f1": 0.0,
+        "weighted_f1": 0.0,
+        "train_time_s": 0.001,
+        "infer_time_s": 0.001,
+        "peak_rss_mb": 292.16,
+        "model_size_kb": 0.0
+      },
+      {
+        "model": "TF-IDF + LogisticRegression (Unseen Names)",
+        "accuracy": 0.9407,
+        "top1_accuracy": 0.9407,
+        "top3_accuracy": 0.9938,
+        "macro_precision": 0.8213,
+        "macro_recall": 0.829,
+        "macro_f1": 0.8174,
+        "weighted_f1": 0.9319,
+        "train_time_s": 0.485,
+        "infer_time_s": 0.0389,
+        "peak_rss_mb": 310.94,
+        "model_size_kb": 0.0
+      },
+      {
+        "model": "TF-IDF + LinearSVC (Unseen Names)",
+        "accuracy": 0.9584,
+        "top1_accuracy": 0.9584,
+        "top3_accuracy": 0.9956,
+        "macro_precision": 0.8908,
+        "macro_recall": 0.8901,
+        "macro_f1": 0.8836,
+        "weighted_f1": 0.9551,
+        "train_time_s": 1.587,
+        "infer_time_s": 0.0609,
+        "peak_rss_mb": 327.11,
+        "model_size_kb": 0.0
+      }
+    ]
+  }
+}

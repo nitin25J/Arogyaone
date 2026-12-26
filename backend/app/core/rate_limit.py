@@ -120,6 +120,7 @@ def classify_rate_limit_bucket(
         f"{prefix}/navigation/specialty-recommendations",
         f"{prefix}/search/suggestions",
         f"{prefix}/meta/summary",
+        f"{prefix}/reports/extract",
     }
 
     if upper_method == "POST" and normalized_path == assistant_path:

@@ -1,0 +1,10 @@
+{
+  "publisher": "Eka Care",
+  "dataset_name": "NidaanKosha-100k-V1.0",
+  "repository_url": "https://huggingface.co/datasets/ekacare/NidaanKosha-100k-V1.0",
+  "license": "CC BY-SA 4.0",
+  "branch_ref": "refs/convert/parquet",
+  "commit_sha": "75406a1ee04bae25ff2bfeaedde951aefa4b16bc",
+  "downloaded_at": "2026-12-26T11:39:05.890609+00:00",
+  "attribution": "Eka Care \u2014 NidaanKosha-100k-V1.0 (CC BY-SA 4.0)"
+}

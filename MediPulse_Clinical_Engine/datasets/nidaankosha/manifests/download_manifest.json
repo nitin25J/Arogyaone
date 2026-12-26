@@ -1,0 +1,33 @@
+{
+  "repository": "ekacare/NidaanKosha-100k-V1.0",
+  "repository_url": "https://huggingface.co/datasets/ekacare/NidaanKosha-100k-V1.0",
+  "branch_ref": "refs/convert/parquet",
+  "commit_sha": "75406a1ee04bae25ff2bfeaedde951aefa4b16bc",
+  "download_started_at": "2026-12-26T11:36:27.136779+00:00",
+  "download_completed_at": "2026-12-26T11:39:05.890609+00:00",
+  "download_duration_seconds": 158.754,
+  "total_expected_files": 2,
+  "downloaded_files": 2,
+  "total_expected_bytes": 175616483,
+  "downloaded_bytes": 175616483,
+  "disk_free_before_bytes": 92952334336,
+  "disk_free_after_bytes": 92588134400,
+  "files": [
+    {
+      "repo_path": "default/train/0000.parquet",
+      "local_path": "raw/0000.parquet",
+      "size_bytes": 87839466,
+      "sha256": "a55637e03e5960aec43b092efc657f0b91a0e8c16703d7d8bb0349ccdcdc0276",
+      "verified": true,
+      "reused_existing": false
+    },
+    {
+      "repo_path": "default/train/0001.parquet",
+      "local_path": "raw/0001.parquet",
+      "size_bytes": 87777017,
+      "sha256": "178bccdcbb56752d371273bd7b88aca9dd35d2291719e2c114ae9e24851a4168",
+      "verified": true,
+      "reused_existing": false
+    }
+  ]
+}

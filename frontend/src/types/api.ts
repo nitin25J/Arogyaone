@@ -457,6 +457,216 @@ export interface SpecialtyRecommendationRequest {
   population_context?: 'adult' | 'pediatric' | 'maternal' | 'elderly' | 'unspecified';
 }
 
+export type ReportDiagnosticStatus =
+  | 'EXTRACTION_SUCCESS'
+  | 'PARTIAL_EXTRACTION'
+  | 'EMPTY_DOCUMENT'
+  | 'CORRUPTED_DOCUMENT'
+  | 'UNSUPPORTED_FILE'
+  | 'PAYLOAD_TOO_LARGE'
+  | 'PDF_PAGE_LIMIT_EXCEEDED'
+  | 'LOW_CONFIDENCE'
+  | 'UNKNOWN_LABEL'
+  | 'INVALID_VALUE'
+  | 'UNIT_MISMATCH';
+
+export interface ExtractionDiagnostic {
+  code: ReportDiagnosticStatus;
+  severity: 'info' | 'warning' | 'error';
+  message: string;
+  pages: number[];
+  detail: Record<string, unknown> | null;
+}
+
+export interface TextBoundingBox {
+  text: string;
+  confidence: number;
+  box: number[][];
+}
+
+export interface PageExtractionResult {
+  page_number: number;
+  extraction_method: 'embedded_text' | 'ocr';
+  text: string;
+  char_count: number;
+  average_confidence: number;
+  low_confidence: boolean;
+  text_blocks: TextBoundingBox[];
+  warnings: string[];
+}
+
+export interface ParsedObservation {
+  raw_label: string;
+  canonical_name: string | null;
+  is_known_biomarker: boolean;
+  raw_value: string;
+  numeric_value: number | null;
+  value_status: 'valid' | 'invalid' | 'missing';
+  raw_unit: string | null;
+  canonical_unit: string | null;
+  unit_status: 'matched' | 'missing' | 'mismatch' | 'unknown';
+  reference_range: string | null;
+  flag: string | null;
+  observed_date: string | null;
+  page_number: number;
+  source_line: string;
+  confidence: number;
+}
+
+export interface FileValidationResult {
+  valid: boolean;
+  detected_format: 'pdf' | 'jpg' | 'png';
+  extension: string;
+  size_bytes: number;
+  page_count: number;
+  encrypted: boolean;
+}
+
+export interface PatientContextInput {
+  age_years?: number | null;
+  biological_sex?: 'male' | 'female' | null;
+  is_pregnant?: boolean | null;
+  gestational_trimester?: 1 | 2 | 3 | null;
+  gestational_age_weeks?: number | null;
+  fasting_confirmed?: boolean | null;
+  analytical_method?: string | null;
+  institutional_context?: string | null;
+}
+
+export interface ConversionAudit {
+  original_value: number;
+  original_unit: string;
+  converted_value: number;
+  standard_unit: string;
+  conversion_type: string;
+  formula_used: string;
+  handler_executed: string | null;
+  conversion_applied: boolean;
+}
+
+export interface MLMappingCandidate {
+  candidate_loinc: string;
+  rank: number;
+  score: number;
+  score_type: string;
+  calibration_status: string;
+  requires_external_verification: boolean;
+}
+
+export interface ObservationMappingMetadata {
+  mapping_status: string;
+  mapping_source:
+    | 'DATASET_MAPPING_CANDIDATE'
+    | 'ML_CANDIDATE'
+    | 'EXTERNALLY_VERIFIED_MAPPING'
+    | 'UNRESOLVED';
+  dataset_mapping_status: string | null;
+  normalized_label: string | null;
+  lexical_unit: string | null;
+  candidate_loinc: string | null;
+  selected_loinc: string | null;
+  ml_status: string | null;
+  ml_candidates: MLMappingCandidate[];
+  external_terminology_verified: boolean;
+  requires_external_verification: boolean;
+  resolution_reason: string | null;
+}
+
+export type ReportRangeComparisonStatus =
+  | 'WITHIN_REPORTED_RANGE'
+  | 'BELOW_REPORTED_RANGE'
+  | 'ABOVE_REPORTED_RANGE'
+  | 'RANGE_NOT_AVAILABLE'
+  | 'RANGE_PARSE_FAILED'
+  | 'UNIT_MISMATCH'
+  | 'COMPARISON_UNAVAILABLE';
+
+export interface ReportRangeComparison {
+  original_range_text: string | null;
+  lower_bound: number | null;
+  upper_bound: number | null;
+  lower_inclusive: boolean | null;
+  upper_inclusive: boolean | null;
+  range_unit: string | null;
+  comparison_status: ReportRangeComparisonStatus;
+  provenance: string;
+}
+
+export interface AcademicGuidelineResult {
+  status: 'AVAILABLE' | 'INCONCLUSIVE' | 'UNIT_MISMATCH' | 'CLINICAL_DATA_UNAVAILABLE';
+  rule_type: string | null;
+  category: string | null;
+  source_organization: string | null;
+  source_url: string | null;
+  licence: string | null;
+  limitation_note: string | null;
+  missing_context: string[] | null;
+  reason: string;
+}
+
+export interface ClinicalEvaluatedObservation {
+  original_label: string;
+  original_value: string;
+  original_numeric_value: number | null;
+  original_unit: string | null;
+  original_reference_range: string | null;
+  original_lab_flag: string | null;
+  original_observed_date: string | null;
+  ocr_confidence: number;
+  extraction_method: 'embedded_text' | 'ocr';
+  page_number: number;
+  source_line: string;
+
+  canonical_metric_id: string | null;
+  canonical_biomarker: string | null;
+  loinc_code: string | null;
+  normalized_value: number | null;
+  normalized_unit: string | null;
+  normalization_status: string;
+  observation_normalization_status?: string | null;
+  unit_conversion_applied?: boolean;
+  conversion_audit: ConversionAudit | null;
+  medipulse_reference_range: string | null;
+  clinical_evaluation_status: string;
+  clinical_flag: string | null;
+  is_abnormal: boolean | null;
+  is_critical: boolean;
+  clinical_explanation: string | null;
+  critical_alert_info: Record<string, unknown> | null;
+  clinical_category: string | null;
+  warnings: string[];
+  mapping?: ObservationMappingMetadata | null;
+  report_range_comparison?: ReportRangeComparison | null;
+}
+
+export interface ClinicalEvaluationSummary {
+  total_observations: number;
+  evaluated_count: number;
+  normal_count: number;
+  abnormal_count: number;
+  critical_count: number;
+  unresolved_count: number;
+  inconclusive_count: number;
+  safety_notice: string;
+}
+
+export interface ReportExtractionResponse {
+  status: ReportDiagnosticStatus;
+  detected_format: 'pdf' | 'jpg' | 'png';
+  page_count: number;
+  extracted_text: string;
+  pages: PageExtractionResult[];
+  observations: ParsedObservation[];
+  report_dates: string[];
+  average_confidence: number;
+  validation: FileValidationResult;
+  diagnostics: ExtractionDiagnostic[];
+  clinical_evaluations: ClinicalEvaluatedObservation[];
+  unresolved_observations: ClinicalEvaluatedObservation[];
+  inconclusive_observations: ClinicalEvaluatedObservation[];
+  clinical_summary: ClinicalEvaluationSummary | null;
+}
+
 export type WorkspaceStatus = 'active' | 'revoked' | 'expired';
 
 export interface WorkspaceCreateResponse {

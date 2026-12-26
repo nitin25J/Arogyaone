@@ -100,6 +100,68 @@ class Settings(BaseSettings):
         description="Server-side gate keeping clinical management mutations disabled until verified auth is configured",
     )
 
+    # Medical report OCR/PDF extraction configuration (Phase 1)
+    reports_max_upload_bytes: int = Field(
+        default=10 * 1024 * 1024,
+        ge=1024,
+        le=50 * 1024 * 1024,
+        description="Maximum allowed medical report upload size in bytes (10 MB default)",
+    )
+    reports_max_pdf_pages: int = Field(
+        default=50,
+        ge=1,
+        le=200,
+        description="Maximum allowed page count for uploaded PDF reports",
+    )
+    reports_low_confidence_threshold: float = Field(
+        default=0.65,
+        ge=0.0,
+        le=1.0,
+        description="OCR confidence threshold below which LOW_CONFIDENCE warning is emitted",
+    )
+    reports_ocr_render_scale: float = Field(
+        default=2.0,
+        ge=1.0,
+        le=4.0,
+        description="Render scale multiplier for pypdfium2 scanned-page rasterization",
+    )
+    reports_require_workspace_token: bool = Field(
+        default=False,
+        description="Require X-Workspace-Token header on medical report extraction endpoints",
+    )
+    workspace_token: SecretStr | None = Field(
+        default=None,
+        description="Optional workspace token enforced when reports_require_workspace_token is True",
+    )
+
+    # External Dynamic Clinical Data Providers (Phase 4 De-hardcoding)
+    loinc_fhir_base_url: str | None = Field(
+        default=None,
+        description="Optional LOINC HL7 FHIR R4 base URL (e.g. https://fhir.loinc.org)",
+    )
+    loinc_fhir_username: str | None = Field(
+        default=None,
+        description="Optional LOINC FHIR HTTP Basic auth username",
+    )
+    loinc_fhir_password: SecretStr | None = Field(
+        default=None,
+        description="Optional LOINC FHIR HTTP Basic auth password (environment-configured)",
+    )
+    loinc_fhir_timeout_seconds: float = Field(
+        default=10.0,
+        ge=1.0,
+        le=60.0,
+        description="HTTP timeout in seconds for external LOINC FHIR terminology requests",
+    )
+    medipulse_ml_candidate_ranking_enabled: bool = Field(
+        default=False,
+        description="Feature flag enabling optional uncalibrated ML LOINC candidate-ranking fallback",
+    )
+    medipulse_clinical_mode: Literal["academic", "production"] = Field(
+        default="production",
+        description="Clinical operating mode ('academic' permits reviewed non-commercial sources only with attribution; 'production' enforces full commercial licensing)",
+    )
+
     # Grounded AI provider & assistant configuration (Phase 8)
     assistant_enabled: bool = Field(
         default=True,
